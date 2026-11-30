@@ -5,9 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const tokenServicePort =
-    process.env.TOKEN_SERVICE_PORT || env.TOKEN_SERVICE_PORT || 5000;
+    process.env.TOKEN_SERVICE_PORT || env.TOKEN_SERVICE_PORT || 5051;
   const routeRegistryPort =
-    process.env.ROUTE_REGISTRY_PORT || env.ROUTE_REGISTRY_PORT || 5001;
+    process.env.ROUTE_REGISTRY_PORT || env.ROUTE_REGISTRY_PORT || 5052;
 
   return {
     // Relative, so assets resolve against <base href>.

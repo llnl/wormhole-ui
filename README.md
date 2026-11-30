@@ -8,8 +8,8 @@ Start the token service, the route registry, and their dependencies (from this d
 docker compose up
 ```
 
-The token-service API is then available at `http://localhost:5000` (override with
-`TOKEN_SERVICE_PORT`), and the route-registry API at `http://localhost:5001` (override with
+The token-service API is then available at `http://localhost:5051` (override with
+`TOKEN_SERVICE_PORT`), and the route-registry API at `http://localhost:5052` (override with
 `ROUTE_REGISTRY_PORT`).
 
 Run the UI against them:

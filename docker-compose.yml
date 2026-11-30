@@ -36,7 +36,7 @@ services:
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none
     ports:
-      - "${TOKEN_SERVICE_PORT:-5000}:5000"
+      - "${TOKEN_SERVICE_PORT:-5051}:5000"
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
@@ -103,7 +103,7 @@ services:
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none
     ports:
-      - "${ROUTE_REGISTRY_PORT:-5001}:5001"
+      - "${ROUTE_REGISTRY_PORT:-5052}:5001"
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
