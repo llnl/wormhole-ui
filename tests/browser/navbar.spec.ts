@@ -8,7 +8,7 @@ test.describe('Navbar', () => {
     await page.goto('/');
 
     await expect(page).toHaveURL('/tokens');
-    await expect(page.getByRole('tab', { name: 'Tokens' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Tokens' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -22,17 +22,17 @@ test.describe('Navbar', () => {
 
     await expect(page.getByTestId('empty-tokens-message')).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Routes' }).click();
+    await page.getByRole('link', { name: 'Routes' }).click();
     await expect(page).toHaveURL('/routes');
-    await expect(page.getByRole('tab', { name: 'Routes' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Routes' })).toHaveAttribute(
       'aria-current',
       'page'
     );
     await expect(page.getByTestId('empty-routes-message')).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Tokens' }).click();
+    await page.getByRole('link', { name: 'Tokens' }).click();
     await expect(page).toHaveURL('/tokens');
-    await expect(page.getByRole('tab', { name: 'Tokens' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'Tokens' })).toHaveAttribute(
       'aria-current',
       'page'
     );
