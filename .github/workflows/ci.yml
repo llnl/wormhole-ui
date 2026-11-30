@@ -83,8 +83,8 @@ jobs:
       # still migrate before serving, and the services have no healthcheck
       - name: Wait for services
         run: |
-          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5000/api/v1/token; do sleep 2; done'
-          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5001/api/v1/route; do sleep 2; done'
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5051/api/v1/token; do sleep 2; done'
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://localhost:5052/api/v1/route; do sleep 2; done'
 
       - name: Run integration tests
         run: npm run test:integration
