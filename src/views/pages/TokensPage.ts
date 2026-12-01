@@ -3,6 +3,7 @@ import CreateTokenButton from './TokensPage/CreateTokenButton';
 import CreatedTokenAlert from './TokensPage/CreatedTokenAlert';
 import AttestTokensButton from './TokensPage/AttestTokensButton';
 import TokenTable from './TokensPage/TokenTable';
+import PageHeader from '../shared/PageHeader';
 
 interface TokensPageState {
   tokenTableKey: number;
@@ -17,10 +18,10 @@ const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
   view: ({ state }) => {
     const children: m.Children = [
       m(
-        'div',
+        PageHeader,
         {
-          key: 'create-token',
-          class: 'tw:flex tw:justify-end tw:items-center tw:gap-3 tw:mb-4',
+          key: 'page-header',
+          title: 'Tokens',
         },
         [
           m(AttestTokensButton, {
@@ -63,7 +64,7 @@ const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
       )
     );
 
-    return m('div', { class: 'tw:p-4' }, children);
+    return children;
   },
 };
 

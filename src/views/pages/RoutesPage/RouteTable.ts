@@ -1,7 +1,9 @@
 import m from 'mithril';
+import { faLink } from '@fortawesome/free-solid-svg-icons';
 import { RouteRepository } from '../../../repositories/RouteRepository';
 import type { Route } from '../../../models/Route';
 import RouteRow from './RouteRow';
+import DataTable, { EmptyState, LoadError } from '../../shared/DataTable';
 import SortableHeader from '../../shared/SortableHeader';
 import { TableSort } from '../../shared/TableSort';
 
@@ -19,71 +21,87 @@ const routeSort = new TableSort(
 
 interface RouteTableState {
   routes: Route[];
+  loaded: boolean;
+  error: string | null;
 }
 
 const RouteTable: m.Component<Record<string, never>, RouteTableState> = {
   oninit: ({ state }) => {
     state.routes = [];
-    void routeRepo.getAllRoutes().then((routes) => {
-      state.routes = routes;
-    });
+    state.loaded = false;
+    state.error = null;
+    void routeRepo
+      .getAllRoutes()
+      .then((routes) => {
+        state.routes = routes;
+        state.loaded = true;
+      })
+      .catch((error: unknown) => {
+        state.error =
+          error instanceof Error
+            ? error.message
+            : 'An unexpected error occurred.';
+      });
   },
   view: ({ state }) => {
     const routes: Route[] = routeSort.apply(state.routes);
-    return m('div', { class: 'tw:overflow-x-auto' }, [
-      m('table', { class: 'tw:d-table tw:w-full tw:border' }, [
-        m('thead', [
-          m('tr', [
-            m(
-              SortableHeader,
-              { column: routeSort.column('name'), class: 'tw:w-full' },
-              'Name'
-            ),
-            m(
-              SortableHeader,
-              {
-                column: routeSort.column('src'),
-                class: 'tw:whitespace-nowrap',
-              },
-              'Public URL'
-            ),
-            m(
-              SortableHeader,
-              {
-                column: routeSort.column('dst'),
-                class: 'tw:whitespace-nowrap',
-              },
-              'Destination'
-            ),
-            m(
-              SortableHeader,
-              {
-                column: routeSort.column('community'),
-                class: 'tw:whitespace-nowrap',
-              },
-              'Community'
-            ),
-          ]),
-        ]),
-        m('tbody', [
-          routes.length > 0
-            ? routes.map((route: Route) =>
-                m(RouteRow, { key: route.id ?? route.name, route })
-              )
-            : m('tr', [
+    return m(DataTable, {
+      columns: [
+        m(
+          SortableHeader,
+          { column: routeSort.column('name'), class: 'tw:w-full' },
+          'Name'
+        ),
+        m(
+          SortableHeader,
+          { column: routeSort.column('src'), class: 'tw:whitespace-nowrap' },
+          'Public URL'
+        ),
+        m(
+          SortableHeader,
+          { column: routeSort.column('dst'), class: 'tw:whitespace-nowrap' },
+          'Destination'
+        ),
+        m(
+          SortableHeader,
+          {
+            column: routeSort.column('community'),
+            class: 'tw:whitespace-nowrap',
+          },
+          'Community'
+        ),
+      ],
+      rows: routes.map((route: Route) =>
+        m(RouteRow, { key: route.id ?? route.name, route })
+      ),
+      // Nothing until the routes arrive, so the empty state doesn't flash
+      // before the rows.
+      message:
+        routes.length === 0 &&
+        (state.error !== null
+          ? m(LoadError, {
+              message: `Unable to load routes: ${state.error}`,
+              testid: 'routes-load-error',
+            })
+          : state.loaded &&
+            m(EmptyState, {
+              icon: faLink,
+              title: 'No routes online',
+              hint: [
+                "Services appear here while they're open with ",
                 m(
-                  'td',
+                  'code',
                   {
-                    colspan: 4,
-                    class: 'tw:text-center tw:py-8 tw:text-base-content/50',
-                    'data-testid': 'empty-routes-message',
+                    class:
+                      'tw:rounded tw:border tw:border-base-300 tw:bg-base-200 tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:text-base-content',
                   },
-                  'No routes registered'
+                  'wh open'
                 ),
-              ]),
-        ]),
-      ]),
-    ]);
+                '.',
+              ],
+              testid: 'empty-routes-message',
+            })),
+    });
   },
 };
 

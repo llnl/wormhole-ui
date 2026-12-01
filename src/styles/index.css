@@ -1,11 +1,90 @@
 @import "tailwindcss" prefix(tw);
+@import "@fortawesome/fontawesome-svg-core/styles.css" layer(base);
 @plugin "daisyui" {
+  themes: false;
   prefix: "d-";
   logs: false;
 }
 
-/* Set border color for all DaisyUI elements */
+@plugin "daisyui/theme" {
+  name: "wormhole-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f3f8;
+  --color-base-300: #e7e3ef;
+  --color-base-content: #211b36;
+  --color-primary: #362e7e;
+  --color-primary-content: #ffffff;
+  --color-secondary: #5b5099;
+  --color-secondary-content: #ffffff;
+  --color-accent: #a6267e;
+  --color-accent-content: #ffffff;
+  --color-neutral: #282833;
+  --color-neutral-content: #ffffff;
+  --color-info: #026a9d;
+  --color-info-content: #ffffff;
+  --color-success: #346e28;
+  --color-success-content: #ffffff;
+  --color-warning: #f5b942;
+  --color-warning-content: #30200a;
+  --color-error: #ba1e20;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "wormhole-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #101119;
+  --color-base-200: #1c1927;
+  --color-base-300: #302a42;
+  --color-base-content: #f3f0f8;
+  --color-primary: #6054d4;
+  --color-primary-content: #ffffff;
+  --color-secondary: #aaa0e8;
+  --color-secondary-content: #19142e;
+  --color-accent: #ed70c5;
+  --color-accent-content: #21101e;
+  --color-neutral: #39334f;
+  --color-neutral-content: #f8f5ff;
+  --color-info: #7ac8f5;
+  --color-info-content: #012537;
+  --color-success: #a4dc80;
+  --color-success-content: #182b11;
+  --color-warning: #f5c86a;
+  --color-warning-content: #332409;
+  --color-error: #f5746f;
+  --color-error-content: #340909;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Keeps the page from shifting sideways when it becomes scrollable. daisyUI
+   reserves the gutter only while a modal locks a scrollable page, from a
+   layered :root rule, so this one stays unlayered to win. */
+html {
+  scrollbar-gutter: stable;
+}
+
 @layer base {
+  /* Set border color for all DaisyUI elements */
   *,
   ::after,
   ::before,
