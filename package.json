@@ -38,7 +38,7 @@
     "@vitest/istanbul-lib-coverage": "2.1.1",
     "@vitest/istanbul-lib-report": "2.1.1",
     "ast-v8-to-istanbul": "1.0.8",
-    "daisyui": "5.7.50",
+    "daisyui": "5.8.2",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "openapi-typescript": "7.13.0",
