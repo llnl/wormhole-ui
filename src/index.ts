@@ -17,9 +17,12 @@ try {
   // Not wrapped in Root: its Header reads m.route, which isn't set up yet.
   m.render(
     root,
-    m(
-      'div',
-      { class: 'tw:mx-auto tw:max-w-2xl tw:px-4 tw:py-10' },
+    m('main', { class: 'tw:mx-auto tw:max-w-2xl tw:px-4 tw:py-10' }, [
+      m(
+        'h1',
+        { class: 'tw:mb-4 tw:text-2xl tw:font-semibold tw:tracking-tight' },
+        'Unable to load configuration'
+      ),
       m(
         'div',
         {
@@ -27,13 +30,9 @@ try {
           role: 'alert',
           'data-testid': 'config-error',
         },
-        `Unable to load configuration: ${
-          error instanceof Error
-            ? error.message
-            : 'An unexpected error occurred.'
-        }`
-      )
-    )
+        error instanceof Error ? error.message : 'An unexpected error occurred.'
+      ),
+    ])
   );
   throw error;
 }

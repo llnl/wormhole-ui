@@ -165,7 +165,7 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
               m('span', { class: 'tw:font-medium' }, token.name),
               m(
                 'span',
-                { class: 'tw:text-xs tw:tabular-nums tw:text-base-content/60' },
+                { class: 'tw:text-xs tw:tabular-nums tw:text-base-content/70' },
                 expDate ? `Expires ${expDate}` : 'No expiration'
               ),
             ]),
