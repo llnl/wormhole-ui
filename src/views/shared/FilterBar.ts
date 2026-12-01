@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { Component } from '../Component';
 
 export interface FilterOption {
   key: string;
@@ -17,42 +18,43 @@ interface FilterBarAttrs {
   class?: string;
 }
 
-interface FilterBarState {
-  revealed?: string;
-}
-
-// On narrow screens the tabs scroll sideways, which could hide the selected
-// one. Only reveal it when the selection or the tabs' width changes, so
-// redraws don't undo the user's own scrolling.
-const revealSelected = ({
-  attrs,
-  dom,
-  state,
-}: m.VnodeDOM<FilterBarAttrs, FilterBarState>): void => {
-  const selected = attrs.options.find((option) => option.selected);
-  const revealed = `${selected?.key ?? ''}:${String(dom.scrollWidth)}`;
-  const tab = dom.querySelector('[aria-current="page"]');
-  if (revealed === state.revealed || tab === null) {
-    return;
-  }
-  state.revealed = revealed;
-  // Leave part of the next tab showing as a hint that the tabs scroll.
-  const peek = 24;
-  const bar = dom.getBoundingClientRect();
-  const { left, right } = tab.getBoundingClientRect();
-  if (left - peek < bar.left) {
-    dom.scrollLeft -= bar.left - left + peek;
-  } else if (right + peek > bar.right) {
-    dom.scrollLeft += right + peek - bar.right;
-  }
-};
-
 /** Tabs that switch a list between filtered views, each with its count. */
-const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
-  oncreate: revealSelected,
-  onupdate: revealSelected,
-  view: ({ attrs }) =>
-    m(
+class FilterBar extends Component<FilterBarAttrs> {
+  private revealed?: string;
+
+  oncreate({ dom }: m.CVnodeDOM<FilterBarAttrs>): void {
+    this.revealSelected(dom);
+  }
+
+  onupdate({ dom }: m.CVnodeDOM<FilterBarAttrs>): void {
+    this.revealSelected(dom);
+  }
+
+  // On narrow screens the tabs scroll sideways, which could hide the selected
+  // one. Only reveal it when the selection or the tabs' width changes, so
+  // redraws don't undo the user's own scrolling.
+  private revealSelected(dom: Element): void {
+    const selected = this.attrs.options.find((option) => option.selected);
+    const revealed = `${selected?.key ?? ''}:${String(dom.scrollWidth)}`;
+    const tab = dom.querySelector('[aria-current="page"]');
+    if (revealed === this.revealed || tab === null) {
+      return;
+    }
+    this.revealed = revealed;
+    // Leave part of the next tab showing as a hint that the tabs scroll.
+    const peek = 24;
+    const bar = dom.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    if (left - peek < bar.left) {
+      dom.scrollLeft -= bar.left - left + peek;
+    } else if (right + peek > bar.right) {
+      dom.scrollLeft += right + peek - bar.right;
+    }
+  }
+
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'nav',
       {
         'aria-label': attrs.label,
@@ -98,7 +100,8 @@ const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
           ]
         )
       )
-    ),
-};
+    );
+  }
+}
 
 export default FilterBar;

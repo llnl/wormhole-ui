@@ -1,6 +1,7 @@
 import m from 'mithril';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { Component } from '../Component';
 import Icon from './Icon';
 
 interface DataTableAttrs {
@@ -17,9 +18,10 @@ interface DataTableAttrs {
   message?: m.Children;
 }
 
-const DataTable: m.Component<DataTableAttrs> = {
-  view: ({ attrs }) =>
-    m(
+class DataTable extends Component<DataTableAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'div',
       {
         class:
@@ -52,8 +54,9 @@ const DataTable: m.Component<DataTableAttrs> = {
         ),
         attrs.message,
       ]
-    ),
-};
+    );
+  }
+}
 
 interface EmptyStateAttrs {
   icon: IconDefinition;
@@ -62,9 +65,10 @@ interface EmptyStateAttrs {
   testid: string;
 }
 
-export const EmptyState: m.Component<EmptyStateAttrs> = {
-  view: ({ attrs }) =>
-    m(
+export class EmptyState extends Component<EmptyStateAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'div',
       {
         class:
@@ -84,17 +88,19 @@ export const EmptyState: m.Component<EmptyStateAttrs> = {
         attrs.hint &&
           m('p', { class: 'tw:text-sm tw:text-base-content/70' }, attrs.hint),
       ]
-    ),
-};
+    );
+  }
+}
 
 interface LoadErrorAttrs {
   message: string;
   testid: string;
 }
 
-export const LoadError: m.Component<LoadErrorAttrs> = {
-  view: ({ attrs }) =>
-    m(
+export class LoadError extends Component<LoadErrorAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'p',
       {
         class: 'tw:px-4 tw:py-8 tw:text-center tw:text-sm',
@@ -109,8 +115,9 @@ export const LoadError: m.Component<LoadErrorAttrs> = {
         }),
         attrs.message,
       ]
-    ),
-};
+    );
+  }
+}
 
 export const missingValue = (): m.Children =>
   m('span', { class: 'tw:text-base-content/70' }, '—');

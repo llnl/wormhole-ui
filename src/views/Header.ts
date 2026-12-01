@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { faKey, faLink } from '@fortawesome/free-solid-svg-icons';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import { Component } from './Component';
 import Icon from './shared/Icon';
 
 interface NavTab {
@@ -14,8 +15,8 @@ const TABS: NavTab[] = [
   { href: '/routes', label: 'Routes', icon: faLink },
 ];
 
-const Header: m.Component = {
-  view: () => {
+class Header extends Component {
+  protected render(): m.Children {
     // m.route.get() includes the query string, so strip it before comparing
     // against tab hrefs.
     const currentPath = m.route.get().split('?')[0];
@@ -65,7 +66,7 @@ const Header: m.Component = {
         ]
       )
     );
-  },
-};
+  }
+}
 
 export default Header;
