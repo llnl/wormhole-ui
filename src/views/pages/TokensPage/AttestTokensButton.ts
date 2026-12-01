@@ -3,6 +3,7 @@ import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import { TokenRepository } from '../../../repositories/TokenRepository';
 import type { Token } from '../../../models/Token';
 import { getConfig } from '../../../config';
+import { Component } from '../../Component';
 import Dialog from '../../shared/Dialog';
 import Icon from '../../shared/Icon';
 import AttestTokenRow from './AttestTokenRow';
@@ -16,28 +17,33 @@ interface AttestTokensButtonAttrs {
   onclose: () => void;
 }
 
-interface AttestTokensButtonState {
-  step: Step;
-  tokens: Token[];
-  isLoading: boolean;
-  error: string | null;
-}
+class AttestTokensButton extends Component<AttestTokensButtonAttrs> {
+  private step: Step = 'closed';
+  private tokens: Token[] = [];
+  private isLoading = false;
+  private error: string | null = null;
 
-const AttestTokensButton: m.Component<
-  AttestTokensButtonAttrs,
-  AttestTokensButtonState
-> = {
-  oninit: ({ state }) => {
-    state.step = 'closed';
-    state.tokens = [];
-    state.isLoading = false;
-    state.error = null;
-  },
-  view: ({ attrs, state }) => {
-    const finish = (): void => {
-      state.step = 'closed';
-      attrs.onclose();
-    };
+  private finish(): void {
+    this.step = 'closed';
+    this.attrs.onclose();
+  }
+
+  private async acknowledge(): Promise<void> {
+    this.isLoading = true;
+    this.error = null;
+    m.redraw();
+    try {
+      this.tokens = await tokenRepo.getAllTokens();
+      this.step = 'list';
+    } catch (error: unknown) {
+      this.error =
+        error instanceof Error ? error.message : 'Unable to load tokens.';
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  protected render(): m.Children {
     return [
       m(
         'button',
@@ -45,8 +51,8 @@ const AttestTokensButton: m.Component<
           class: 'tw:d-btn tw:gap-2 tw:hover:bg-base-300',
           'data-testid': 'attest-tokens-button',
           onclick: () => {
-            state.step = 'acknowledgement';
-            state.error = null;
+            this.step = 'acknowledgement';
+            this.error = null;
           },
         },
         [
@@ -55,16 +61,18 @@ const AttestTokensButton: m.Component<
         ]
       ),
 
-      state.step !== 'closed' &&
+      this.step !== 'closed' &&
         m(
           Dialog,
           {
             title: 'Token Attestation',
-            wide: state.step === 'list',
-            pending: state.isLoading,
-            onclose: finish,
+            wide: this.step === 'list',
+            pending: this.isLoading,
+            onclose: () => {
+              this.finish();
+            },
           },
-          state.step === 'acknowledgement'
+          this.step === 'acknowledgement'
             ? [
                 m(
                   'p',
@@ -74,7 +82,7 @@ const AttestTokensButton: m.Component<
                     'or it will expire. On the next screen, you will confirm ' +
                     'each token individually.'
                 ),
-                state.error &&
+                this.error &&
                   m(
                     'div',
                     {
@@ -82,7 +90,7 @@ const AttestTokensButton: m.Component<
                         'tw:d-alert tw:d-alert-error tw:d-alert-soft tw:mt-4 tw:text-sm',
                       role: 'alert',
                     },
-                    state.error
+                    this.error
                   ),
                 m('div', { class: 'tw:d-modal-action tw:mt-6' }, [
                   m(
@@ -92,7 +100,7 @@ const AttestTokensButton: m.Component<
                       type: 'button',
                       'data-testid': 'attest-cancel-button',
                       autofocus: true,
-                      disabled: state.isLoading,
+                      disabled: this.isLoading,
                       'data-close': true,
                     },
                     'Cancel'
@@ -103,25 +111,10 @@ const AttestTokensButton: m.Component<
                       class: 'tw:d-btn tw:d-btn-primary',
                       type: 'button',
                       'data-testid': 'attest-acknowledge-button',
-                      disabled: state.isLoading,
-                      onclick: async () => {
-                        state.isLoading = true;
-                        state.error = null;
-                        m.redraw();
-                        try {
-                          state.tokens = await tokenRepo.getAllTokens();
-                          state.step = 'list';
-                        } catch (error: unknown) {
-                          state.error =
-                            error instanceof Error
-                              ? error.message
-                              : 'Unable to load tokens.';
-                        } finally {
-                          state.isLoading = false;
-                        }
-                      },
+                      disabled: this.isLoading,
+                      onclick: () => this.acknowledge(),
                     },
-                    state.isLoading ? 'Loading...' : 'I Acknowledge, Continue'
+                    this.isLoading ? 'Loading...' : 'I Acknowledge, Continue'
                   ),
                 ]),
               ]
@@ -139,8 +132,8 @@ const AttestTokensButton: m.Component<
                     class:
                       'tw:flex tw:flex-col tw:gap-3 tw:max-h-96 tw:overflow-y-auto',
                   },
-                  state.tokens.length > 0
-                    ? state.tokens.map((token: Token) =>
+                  this.tokens.length > 0
+                    ? this.tokens.map((token: Token) =>
                         m(AttestTokenRow, {
                           key: token.id ?? token.name,
                           token,
@@ -171,7 +164,7 @@ const AttestTokensButton: m.Component<
               ]
         ),
     ];
-  },
-};
+  }
+}
 
 export default AttestTokensButton;

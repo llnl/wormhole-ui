@@ -1,21 +1,16 @@
 import m from 'mithril';
+import { Component } from '../Component';
 import CreateTokenButton from './TokensPage/CreateTokenButton';
 import CreatedTokenAlert from './TokensPage/CreatedTokenAlert';
 import AttestTokensButton from './TokensPage/AttestTokensButton';
 import TokenTable from './TokensPage/TokenTable';
 import PageHeader from '../shared/PageHeader';
 
-interface TokensPageState {
-  tokenTableKey: number;
-  createdToken: string | null;
-}
+class TokensPage extends Component {
+  private tokenTableKey = 0;
+  private createdToken: string | null = null;
 
-const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
-  oninit: ({ state }) => {
-    state.tokenTableKey = 0;
-    state.createdToken = null;
-  },
-  view: ({ state }) => {
+  protected render(): m.Children {
     const children: m.Children = [
       m(
         PageHeader,
@@ -26,13 +21,13 @@ const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
         [
           m(AttestTokensButton, {
             onclose: () => {
-              state.tokenTableKey += 1;
+              this.tokenTableKey += 1;
             },
           }),
           m(CreateTokenButton, {
             oncreated: (createdToken: string) => {
-              state.createdToken = createdToken;
-              state.tokenTableKey += 1;
+              this.createdToken = createdToken;
+              this.tokenTableKey += 1;
               // Switch to the default filter, where new tokens normally
               // appear.
               if (m.route.get() !== '/tokens') {
@@ -44,13 +39,13 @@ const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
       ),
     ];
 
-    if (state.createdToken) {
+    if (this.createdToken) {
       children.push(
         m(CreatedTokenAlert, {
           key: 'created-token-alert',
-          token: state.createdToken,
+          token: this.createdToken,
           ondismiss: () => {
-            state.createdToken = null;
+            this.createdToken = null;
           },
         })
       );
@@ -59,13 +54,13 @@ const TokensPage: m.Component<Record<string, never>, TokensPageState> = {
     children.push(
       m(
         'div',
-        { key: `token-table-${String(state.tokenTableKey)}` },
+        { key: `token-table-${String(this.tokenTableKey)}` },
         m(TokenTable)
       )
     );
 
     return children;
-  },
-};
+  }
+}
 
 export default TokensPage;

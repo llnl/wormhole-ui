@@ -1,5 +1,6 @@
 import m from 'mithril';
 import type { Token } from '../../../models/Token';
+import { Component } from '../../Component';
 import Dialog from '../../shared/Dialog';
 
 interface DeleteTokensDialogAttrs {
@@ -17,8 +18,9 @@ export const describeTokens = (tokens: Token[]): string =>
   tokens.length === 1 ? 'token' : `${String(tokens.length)} tokens`;
 
 /** Asks before deleting one or more tokens. */
-const DeleteTokensDialog: m.Component<DeleteTokensDialogAttrs> = {
-  view: ({ attrs }) => {
+class DeleteTokensDialog extends Component<DeleteTokensDialogAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
     const { tokens, pending } = attrs;
     const what = describeTokens(tokens);
     return m(
@@ -106,7 +108,7 @@ const DeleteTokensDialog: m.Component<DeleteTokensDialogAttrs> = {
         ]),
       ]
     );
-  },
-};
+  }
+}
 
 export default DeleteTokensDialog;

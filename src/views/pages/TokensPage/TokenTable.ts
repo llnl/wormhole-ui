@@ -7,6 +7,7 @@ import {
   type Token,
   type TokenStatus,
 } from '../../../models/Token';
+import { Component } from '../../Component';
 import TokenRow, { checkboxClass } from './TokenRow';
 import DeleteTokensDialog, { describeTokens } from './DeleteTokensDialog';
 import DataTable, { EmptyState, LoadError } from '../../shared/DataTable';
@@ -96,129 +97,118 @@ interface Deletion {
   refocus: string[];
 }
 
-interface TokenTableState {
-  tokens: Token[];
-  loaded: boolean;
-  error: string | null;
+class TokenTable extends Component {
+  private tokens: Token[] = [];
+  private loaded = false;
+  private error: string | null = null;
   /** Belongs to one filter, so switching filters starts afresh. */
-  selection: { filter: string; names: Set<string> };
-  deletion: Deletion | null;
-  /** Where focus goes if the focused element is gone after the next redraw. */
-  refocus: string[];
-  /** Announced to screen readers, since a deleted row leaves no trace. */
-  status: string;
-}
-
-const askToDelete = (
-  state: TokenTableState,
-  tokens: Token[],
-  refocus: string[]
-): void => {
-  state.status = '';
-  state.deletion = { tokens, pending: false, error: null, refocus };
-};
-
-const deleteTokens = async (
-  state: TokenTableState,
-  deletion: Deletion
-): Promise<void> => {
-  const { tokens } = deletion;
-  state.deletion = { ...deletion, pending: true, error: null };
-  const results = await Promise.allSettled(
-    tokens.map((token) => tokenRepo.deleteToken(token))
-  );
-  const failed: Token[] = [];
-  const reasons = new Set<string>();
-  results.forEach((result, i) => {
-    if (result.status === 'rejected') {
-      failed.push(tokens[i]);
-      reasons.add(
-        result.reason instanceof Error
-          ? result.reason.message
-          : 'An unexpected error occurred.'
-      );
-    }
-  });
-  state.tokens = state.tokens.filter(
-    (token) => !tokens.includes(token) || failed.includes(token)
-  );
-  if (failed.length === 0) {
-    state.deletion = null;
-    state.refocus = deletion.refocus;
-    state.status = `Deleted ${
-      tokens.length === 1 ? tokens[0].name : describeTokens(tokens)
-    }`;
-    return;
-  }
-  state.deletion = {
-    ...deletion,
-    tokens: failed,
-    pending: false,
-    error: `Unable to delete ${
-      failed.length === tokens.length
-        ? describeTokens(tokens)
-        : `${String(failed.length)} of ${String(tokens.length)} tokens`
-    }: ${[...reasons].join('; ')}`,
+  private selection: { filter: string; names: Set<string> } = {
+    filter: '',
+    names: new Set(),
   };
-};
+  private deletion: Deletion | null = null;
+  /** Where focus goes if the focused element is gone after the next redraw. */
+  private refocus: string[] = [];
+  /** Announced to screen readers, since a deleted row leaves no trace. */
+  private status = '';
 
-const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
-  oninit: ({ state }) => {
-    state.tokens = [];
-    state.loaded = false;
-    state.error = null;
-    state.selection = { filter: '', names: new Set() };
-    state.deletion = null;
-    state.refocus = [];
-    state.status = '';
+  oninit(): void {
     void tokenRepo
       .getAllTokens()
       .then((tokens) => {
-        state.tokens = tokens;
-        state.loaded = true;
+        this.tokens = tokens;
+        this.loaded = true;
       })
       .catch((error: unknown) => {
-        state.error =
+        this.error =
           error instanceof Error
             ? error.message
             : 'An unexpected error occurred.';
       });
-  },
-  onupdate: ({ dom, state }) => {
-    const selectors = state.refocus;
-    state.refocus = [];
+  }
+
+  onupdate({ dom }: m.CVnodeDOM<Record<string, never>>): void {
+    const selectors = this.refocus;
+    this.refocus = [];
     if (document.activeElement === document.body) {
       selectors
         .map((selector) => dom.querySelector<HTMLElement>(selector))
         .find((element) => element !== null)
         ?.focus();
     }
-  },
-  view: ({ state }) => {
+  }
+
+  private askToDelete(tokens: Token[], refocus: string[]): void {
+    this.status = '';
+    this.deletion = { tokens, pending: false, error: null, refocus };
+  }
+
+  private async deleteTokens(deletion: Deletion): Promise<void> {
+    const { tokens } = deletion;
+    this.deletion = { ...deletion, pending: true, error: null };
+    const results = await Promise.allSettled(
+      tokens.map((token) => tokenRepo.deleteToken(token))
+    );
+    const failed: Token[] = [];
+    const reasons = new Set<string>();
+    results.forEach((result, i) => {
+      if (result.status === 'rejected') {
+        failed.push(tokens[i]);
+        reasons.add(
+          result.reason instanceof Error
+            ? result.reason.message
+            : 'An unexpected error occurred.'
+        );
+      }
+    });
+    this.tokens = this.tokens.filter(
+      (token) => !tokens.includes(token) || failed.includes(token)
+    );
+    if (failed.length === 0) {
+      this.deletion = null;
+      this.refocus = deletion.refocus;
+      this.status = `Deleted ${
+        tokens.length === 1 ? tokens[0].name : describeTokens(tokens)
+      }`;
+      return;
+    }
+    this.deletion = {
+      ...deletion,
+      tokens: failed,
+      pending: false,
+      error: `Unable to delete ${
+        failed.length === tokens.length
+          ? describeTokens(tokens)
+          : `${String(failed.length)} of ${String(tokens.length)} tokens`
+      }: ${[...reasons].join('; ')}`,
+    };
+  }
+
+  protected render(): m.Children {
     const now = DateTime.now();
     const selected =
       filters.find((filter) => filter.key === m.route.param('filter')) ??
       defaultFilter;
     const { sort } = selected;
     const tokens: Token[] = sort.apply(
-      state.tokens.filter((token) => selected.matches(token, now))
+      this.tokens.filter((token) => selected.matches(token, now))
     );
-    if (state.selection.filter !== selected.key) {
-      state.selection = { filter: selected.key, names: new Set() };
+    if (this.selection.filter !== selected.key) {
+      this.selection = { filter: selected.key, names: new Set() };
       // Browser navigation gets past the modal dialog, and the rows it was
       // opened from are no longer the ones its refocus points at.
-      if (state.deletion?.pending) {
-        state.deletion.refocus = [currentFilter];
-      } else if (state.deletion) {
-        state.deletion = null;
-        state.refocus = [currentFilter];
+      if (this.deletion?.pending) {
+        this.deletion.refocus = [currentFilter];
+      } else if (this.deletion) {
+        this.deletion = null;
+        this.refocus = [currentFilter];
       }
     }
     const chosen = tokens.filter((token) =>
-      state.selection.names.has(token.name)
+      this.selection.names.has(token.name)
     );
     const choose = (chosenTokens: Token[]): void => {
-      state.selection.names = new Set(chosenTokens.map((token) => token.name));
+      this.selection.names = new Set(chosenTokens.map((token) => token.name));
     };
     // One root, so onupdate's refocus lookups stay scoped to this table.
     return m('div', [
@@ -237,8 +227,8 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
               label: filter.label,
               shortLabel: filter.shortLabel,
               href: filterHref(filter),
-              count: state.loaded
-                ? state.tokens.filter((token) => filter.matches(token, now))
+              count: this.loaded
+                ? this.tokens.filter((token) => filter.matches(token, now))
                     .length
                 : undefined,
               selected: filter === selected,
@@ -269,7 +259,7 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                     'aria-label': 'Clear selection',
                     onclick: () => {
                       choose([]);
-                      state.refocus = [currentFilter];
+                      this.refocus = [currentFilter];
                     },
                   },
                   [
@@ -285,7 +275,7 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                     class: `${selectionButtonClass} tw:text-[color-mix(in_oklab,var(--color-error)_55%,var(--color-base-content))] tw:hover:bg-error/10`,
                     'aria-label': 'Delete selected tokens',
                     onclick: () => {
-                      askToDelete(state, chosen, [selectAll, currentFilter]);
+                      this.askToDelete(chosen, [selectAll, currentFilter]);
                     },
                   },
                   [
@@ -361,15 +351,14 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
               // From the live selection, not this render's, in case two
               // toggles land before a redraw.
               if (isSelected) {
-                state.selection.names.add(token.name);
+                this.selection.names.add(token.name);
               } else {
-                state.selection.names.delete(token.name);
+                this.selection.names.delete(token.name);
               }
             },
             ondelete: () => {
               // The next row moves up into this one's place.
-              askToDelete(
-                state,
+              this.askToDelete(
                 [token],
                 [
                   rowDelete(`nth-child(${String(index + 1)})`),
@@ -383,12 +372,12 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
         ),
         message:
           tokens.length === 0 &&
-          (state.error !== null
+          (this.error !== null
             ? m(LoadError, {
-                message: `Unable to load tokens: ${state.error}`,
+                message: `Unable to load tokens: ${this.error}`,
                 testid: 'tokens-load-error',
               })
-            : state.loaded &&
+            : this.loaded &&
               m(EmptyState, {
                 icon: faKey,
                 title: selected.emptyMessage,
@@ -396,24 +385,24 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                 testid: 'empty-tokens-message',
               })),
       }),
-      state.deletion &&
+      this.deletion &&
         m(DeleteTokensDialog, {
-          tokens: state.deletion.tokens,
-          pending: state.deletion.pending,
-          error: state.deletion.error,
+          tokens: this.deletion.tokens,
+          pending: this.deletion.pending,
+          error: this.deletion.error,
           onconfirm: () => {
             // A second click can land before the button is disabled.
-            if (state.deletion && !state.deletion.pending) {
-              void deleteTokens(state, state.deletion);
+            if (this.deletion && !this.deletion.pending) {
+              void this.deleteTokens(this.deletion);
             }
           },
           onclose: () => {
-            state.deletion = null;
+            this.deletion = null;
           },
         }),
-      m('p', { class: 'tw:sr-only', role: 'status' }, state.status),
+      m('p', { class: 'tw:sr-only', role: 'status' }, this.status),
     ]);
-  },
-};
+  }
+}
 
 export default TokenTable;

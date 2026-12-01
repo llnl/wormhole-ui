@@ -1,13 +1,14 @@
 import m from 'mithril';
 import { faGithub } from '@fortawesome/free-brands-svg-icons';
+import { Component } from './Component';
 import Icon from './shared/Icon';
 
 const REPO_URL = 'https://github.com/LLNL/wormhole';
 const COPYRIGHT = '© 2026 Lawrence Livermore National Security, LLC';
 
-const Footer: m.Component = {
-  view: () =>
-    m(
+class Footer extends Component {
+  protected render(): m.Children {
+    return m(
       'footer',
       {
         class:
@@ -27,7 +28,8 @@ const Footer: m.Component = {
         ),
         m('p', COPYRIGHT),
       ]
-    ),
-};
+    );
+  }
+}
 
 export default Footer;

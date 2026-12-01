@@ -5,6 +5,7 @@ import {
   faSortUp,
 } from '@fortawesome/free-solid-svg-icons';
 import type { SortableColumn } from './TableSort';
+import { Component } from '../Component';
 import Icon from './Icon';
 
 interface SortableHeaderAttrs {
@@ -14,8 +15,9 @@ interface SortableHeaderAttrs {
 
 const icons = { ascending: faSortUp, descending: faSortDown };
 
-const SortableHeader: m.Component<SortableHeaderAttrs> = {
-  view: ({ attrs, children }) => {
+class SortableHeader extends Component<SortableHeaderAttrs> {
+  protected render(): m.Children {
+    const { attrs, children } = this;
     const { key, direction, toggle } = attrs.column;
     return m(
       'th',
@@ -38,7 +40,7 @@ const SortableHeader: m.Component<SortableHeaderAttrs> = {
         ]
       )
     );
-  },
-};
+  }
+}
 
 export default SortableHeader;
