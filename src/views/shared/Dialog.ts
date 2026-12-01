@@ -21,15 +21,17 @@ interface DialogState {
   closing: boolean;
   /** Set once the user's close lands, until the next redraw settles it. */
   closed: boolean;
+  /** Whether the current click began outside the box, not just ended there. */
+  pressedOutside: boolean;
   wasPending: boolean;
 }
 
 let dialogCount = 0;
 
 /**
- * A modal dialog. Buttons marked `data-close`, Escape and the backdrop all
- * close it through the element, so the browser restores focus to where it
- * was, and then reach `onclose`.
+ * A modal dialog. Buttons marked `data-close`, Escape and a click outside the
+ * box all close it through the element, so the browser restores focus to
+ * where it was, and then reach `onclose`.
  */
 const Dialog: m.Component<DialogAttrs, DialogState> = {
   oninit: ({ state }) => {
@@ -37,6 +39,7 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
     state.titleId = `dialog-title-${String(dialogCount)}`;
     state.closing = false;
     state.closed = false;
+    state.pressedOutside = false;
     state.wasPending = false;
   },
   oncreate: ({ dom }) => {
@@ -83,6 +86,20 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
         class: 'tw:d-modal',
         'aria-labelledby': state.titleId,
         'aria-describedby': attrs.describedBy,
+        // The dialog element fills the viewport, so a click that reaches it
+        // rather than the box landed outside. A drag between the box and the
+        // outside also reaches it, and must not count.
+        onpointerdown: (event: PointerEvent) => {
+          state.pressedOutside = event.target === event.currentTarget;
+        },
+        onpointerup: (event: PointerEvent) => {
+          state.pressedOutside &&= event.target === event.currentTarget;
+        },
+        onclick: (event: MouseEvent) => {
+          if (event.target === event.currentTarget && state.pressedOutside) {
+            close(event);
+          }
+        },
         oncancel: (event: Event) => {
           if (pending) {
             event.preventDefault();
@@ -125,7 +142,6 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
             children,
           ]
         ),
-        m('div', { class: 'tw:d-modal-backdrop', onclick: close }),
       ]
     );
   },
