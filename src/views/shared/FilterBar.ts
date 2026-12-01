@@ -57,8 +57,9 @@ const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
       {
         'aria-label': attrs.label,
         // The partly shown next tab hints at scrolling instead of a
-        // scrollbar.
-        class: `tw:d-tabs tw:d-tabs-border tw:flex-nowrap tw:overflow-x-auto tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden ${attrs.class ?? ''}`,
+        // scrollbar. The selected tab's underline is a border rather than
+        // daisyUI's pseudo element, which contrast checkers can't see past.
+        class: `tw:d-tabs tw:flex-nowrap tw:overflow-x-auto tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden ${attrs.class ?? ''}`,
       },
       attrs.options.map((option) =>
         m(
@@ -68,7 +69,7 @@ const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
             href: option.href,
             options: { replace: option.selected },
             // daisyUI's unselected tab text is too faint to read comfortably.
-            class: `tw:d-tab tw:shrink-0 tw:gap-1.5 tw:max-sm:gap-1 tw:max-sm:[--d-tab-p:0.375rem] ${option.selected ? '' : 'tw:text-base-content/70 tw:hover:text-base-content'}`,
+            class: `tw:d-tab tw:shrink-0 tw:gap-1.5 tw:border-b-3 tw:max-sm:gap-1 tw:max-sm:[--d-tab-p:0.375rem] ${option.selected ? 'tw:border-current' : 'tw:border-transparent tw:text-base-content/70 tw:hover:text-base-content'}`,
             'aria-current': option.selected ? 'page' : undefined,
             'data-testid': `filter-${option.key}`,
           },

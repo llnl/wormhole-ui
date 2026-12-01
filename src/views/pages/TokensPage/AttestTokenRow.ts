@@ -30,9 +30,9 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
     const { token } = attrs;
     const expired = token.isExpired();
     const notYetValid = token.isNotYetValid();
-    const expText = token.exp
-      ? (DateTime.fromSeconds(token.exp).toISODate() ?? 'N/A')
-      : 'N/A';
+    const expDate = token.exp
+      ? DateTime.fromSeconds(token.exp).toISODate()
+      : null;
 
     let control: m.Children;
     if (state.outcome === 'kept') {
@@ -40,7 +40,7 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
         'span',
         {
           class:
-            'tw:d-badge tw:d-badge-success tw:gap-1.5 tw:whitespace-nowrap',
+            'tw:d-badge tw:d-badge-soft tw:d-badge-success tw:gap-1.5 tw:whitespace-nowrap',
           'data-testid': 'attest-token-status',
         },
         [m(Icon, { icon: faCheck, class: 'tw:h-3 tw:w-3' }), 'Kept']
@@ -49,8 +49,7 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
       control = m(
         'span',
         {
-          class:
-            'tw:d-badge tw:d-badge-neutral tw:gap-1.5 tw:whitespace-nowrap',
+          class: 'tw:d-badge tw:d-badge-soft tw:gap-1.5 tw:whitespace-nowrap',
           'data-testid': 'attest-token-status',
         },
         [m(Icon, { icon: faTrashCan, class: 'tw:h-3 tw:w-3' }), 'Deleted']
@@ -119,7 +118,7 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
         m(
           'button',
           {
-            class: 'tw:d-btn tw:d-btn-sm tw:d-btn-error',
+            class: 'tw:d-btn tw:d-btn-sm tw:d-btn-soft tw:d-btn-error',
             'data-testid': 'attest-token-delete-button',
             disabled: isSubmitting,
             onclick: async () => {
@@ -151,25 +150,36 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
       'div',
       {
         class:
-          'tw:flex tw:flex-col tw:gap-1 tw:border tw:border-base-300 tw:rounded-md tw:p-3',
+          'tw:flex tw:flex-col tw:gap-2 tw:rounded-box tw:border tw:border-base-300 tw:p-3',
         'data-testid': `attest-token-row-${token.name}`,
       },
       [
-        m('div', { class: 'tw:flex tw:items-center tw:justify-between' }, [
-          m('div', { class: 'tw:flex tw:flex-col' }, [
-            m('span', { class: 'tw:font-medium' }, token.name),
-            m(
-              'span',
-              { class: 'tw:text-xs tw:text-base-content/60' },
-              `Expires ${expText}`
-            ),
-          ]),
-          control,
-        ]),
+        m(
+          'div',
+          {
+            class:
+              'tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3',
+          },
+          [
+            m('div', { class: 'tw:flex tw:flex-col' }, [
+              m('span', { class: 'tw:font-medium' }, token.name),
+              m(
+                'span',
+                { class: 'tw:text-xs tw:tabular-nums tw:text-base-content/70' },
+                expDate ? `Expires ${expDate}` : 'No expiration'
+              ),
+            ]),
+            control,
+          ]
+        ),
         state.error &&
           m(
             'div',
-            { class: 'tw:d-alert tw:d-alert-error tw:text-sm tw:py-2' },
+            {
+              class:
+                'tw:d-alert tw:d-alert-error tw:d-alert-soft tw:py-2 tw:text-sm',
+              role: 'alert',
+            },
             state.error
           ),
       ]
