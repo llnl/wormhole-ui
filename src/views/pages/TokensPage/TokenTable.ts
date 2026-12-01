@@ -1,18 +1,16 @@
 import m from 'mithril';
 import { DateTime } from 'luxon';
-import {
-  faCircleExclamation,
-  faTrashCan,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+import { faKey, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { TokenRepository } from '../../../repositories/TokenRepository';
 import {
   EXPIRING_SOON_DAYS,
   type Token,
   type TokenStatus,
 } from '../../../models/Token';
+import { Component } from '../../Component';
 import TokenRow, { checkboxClass } from './TokenRow';
 import DeleteTokensDialog, { describeTokens } from './DeleteTokensDialog';
+import DataTable, { EmptyState, LoadError } from '../../shared/DataTable';
 import FilterBar from '../../shared/FilterBar';
 import Icon from '../../shared/Icon';
 import SortableHeader from '../../shared/SortableHeader';
@@ -34,8 +32,11 @@ interface TokenFilter {
   matches: (token: Token, now: DateTime) => boolean;
   sort: TableSort<Token, keyof typeof columns>;
   emptyMessage: string;
+  emptyHint?: string;
   impliedStatus?: TokenStatus;
 }
+
+const createHint = 'Create a token to use the Wormhole CLI.';
 
 // Module-level so the sorts survive TokensPage re-keying this table.
 const filters: TokenFilter[] = [
@@ -45,6 +46,7 @@ const filters: TokenFilter[] = [
     matches: (token, now) => !token.isExpired(now),
     sort: new TableSort(columns, 'iat', 'descending'),
     emptyMessage: 'No active tokens',
+    emptyHint: createHint,
   },
   {
     key: 'expiring-soon',
@@ -69,6 +71,7 @@ const filters: TokenFilter[] = [
     matches: () => true,
     sort: new TableSort(columns, 'iat', 'descending'),
     emptyMessage: 'No tokens to display',
+    emptyHint: createHint,
   },
 ];
 const defaultFilter = filters[0];
@@ -84,7 +87,7 @@ const rowDelete = (row: string): string =>
 // Outlined, so neither action overpowers the count beside them. The fill
 // outranks daisyUI's hover, so each button brings its own.
 const selectionButtonClass =
-  'tw:d-btn tw:d-btn-sm tw:gap-1.5 tw:border-base-300 tw:bg-base-100 tw:font-normal tw:shadow-none';
+  'tw:d-btn tw:d-btn-sm tw:gap-1.5 tw:border-base-300 tw:bg-base-100 tw:font-normal';
 
 interface Deletion {
   tokens: Token[];
@@ -94,153 +97,138 @@ interface Deletion {
   refocus: string[];
 }
 
-interface TokenTableState {
-  tokens: Token[];
-  loaded: boolean;
-  error: string | null;
+class TokenTable extends Component {
+  private tokens: Token[] = [];
+  private loaded = false;
+  private error: string | null = null;
   /** Belongs to one filter, so switching filters starts afresh. */
-  selection: { filter: string; names: Set<string> };
-  deletion: Deletion | null;
-  /** Where focus goes if the focused element is gone after the next redraw. */
-  refocus: string[];
-  /** Announced to screen readers, since a deleted row leaves no trace. */
-  status: string;
-}
-
-const askToDelete = (
-  state: TokenTableState,
-  tokens: Token[],
-  refocus: string[]
-): void => {
-  state.status = '';
-  state.deletion = { tokens, pending: false, error: null, refocus };
-};
-
-const deleteTokens = async (
-  state: TokenTableState,
-  deletion: Deletion
-): Promise<void> => {
-  const { tokens } = deletion;
-  state.deletion = { ...deletion, pending: true, error: null };
-  const results = await Promise.allSettled(
-    tokens.map((token) => tokenRepo.deleteToken(token))
-  );
-  const failed: Token[] = [];
-  const reasons = new Set<string>();
-  results.forEach((result, i) => {
-    if (result.status === 'rejected') {
-      failed.push(tokens[i]);
-      reasons.add(
-        result.reason instanceof Error
-          ? result.reason.message
-          : 'An unexpected error occurred.'
-      );
-    }
-  });
-  state.tokens = state.tokens.filter(
-    (token) => !tokens.includes(token) || failed.includes(token)
-  );
-  if (failed.length === 0) {
-    state.deletion = null;
-    state.refocus = deletion.refocus;
-    state.status = `Deleted ${
-      tokens.length === 1 ? tokens[0].name : describeTokens(tokens)
-    }`;
-    return;
-  }
-  state.deletion = {
-    ...deletion,
-    tokens: failed,
-    pending: false,
-    error: `Unable to delete ${
-      failed.length === tokens.length
-        ? describeTokens(tokens)
-        : `${String(failed.length)} of ${String(tokens.length)} tokens`
-    }: ${[...reasons].join('; ')}`,
+  private selection: { filter: string; names: Set<string> } = {
+    filter: '',
+    names: new Set(),
   };
-};
+  private deletion: Deletion | null = null;
+  /** Where focus goes if the focused element is gone after the next redraw. */
+  private refocus: string[] = [];
+  /** Announced to screen readers, since a deleted row leaves no trace. */
+  private status = '';
 
-const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
-  oninit: ({ state }) => {
-    state.tokens = [];
-    state.loaded = false;
-    state.error = null;
-    state.selection = { filter: '', names: new Set() };
-    state.deletion = null;
-    state.refocus = [];
-    state.status = '';
+  oninit(): void {
     void tokenRepo
       .getAllTokens()
       .then((tokens) => {
-        state.tokens = tokens;
-        state.loaded = true;
+        this.tokens = tokens;
+        this.loaded = true;
       })
       .catch((error: unknown) => {
-        state.error =
+        this.error =
           error instanceof Error
             ? error.message
             : 'An unexpected error occurred.';
       });
-  },
-  onupdate: ({ dom, state }) => {
-    const selectors = state.refocus;
-    state.refocus = [];
+  }
+
+  onupdate({ dom }: m.CVnodeDOM<Record<string, never>>): void {
+    const selectors = this.refocus;
+    this.refocus = [];
     if (document.activeElement === document.body) {
       selectors
         .map((selector) => dom.querySelector<HTMLElement>(selector))
         .find((element) => element !== null)
         ?.focus();
     }
-  },
-  view: ({ state }) => {
+  }
+
+  private askToDelete(tokens: Token[], refocus: string[]): void {
+    this.status = '';
+    this.deletion = { tokens, pending: false, error: null, refocus };
+  }
+
+  private async deleteTokens(deletion: Deletion): Promise<void> {
+    const { tokens } = deletion;
+    this.deletion = { ...deletion, pending: true, error: null };
+    const results = await Promise.allSettled(
+      tokens.map((token) => tokenRepo.deleteToken(token))
+    );
+    const failed: Token[] = [];
+    const reasons = new Set<string>();
+    results.forEach((result, i) => {
+      if (result.status === 'rejected') {
+        failed.push(tokens[i]);
+        reasons.add(
+          result.reason instanceof Error
+            ? result.reason.message
+            : 'An unexpected error occurred.'
+        );
+      }
+    });
+    this.tokens = this.tokens.filter(
+      (token) => !tokens.includes(token) || failed.includes(token)
+    );
+    if (failed.length === 0) {
+      this.deletion = null;
+      this.refocus = deletion.refocus;
+      this.status = `Deleted ${
+        tokens.length === 1 ? tokens[0].name : describeTokens(tokens)
+      }`;
+      return;
+    }
+    this.deletion = {
+      ...deletion,
+      tokens: failed,
+      pending: false,
+      error: `Unable to delete ${
+        failed.length === tokens.length
+          ? describeTokens(tokens)
+          : `${String(failed.length)} of ${String(tokens.length)} tokens`
+      }: ${[...reasons].join('; ')}`,
+    };
+  }
+
+  protected render(): m.Children {
     const now = DateTime.now();
     const selected =
       filters.find((filter) => filter.key === m.route.param('filter')) ??
       defaultFilter;
     const { sort } = selected;
     const tokens: Token[] = sort.apply(
-      state.tokens.filter((token) => selected.matches(token, now))
+      this.tokens.filter((token) => selected.matches(token, now))
     );
-    if (state.selection.filter !== selected.key) {
-      state.selection = { filter: selected.key, names: new Set() };
+    if (this.selection.filter !== selected.key) {
+      this.selection = { filter: selected.key, names: new Set() };
       // Browser navigation gets past the modal dialog, and the rows it was
       // opened from are no longer the ones its refocus points at.
-      if (state.deletion?.pending) {
-        state.deletion.refocus = [currentFilter];
-      } else if (state.deletion) {
-        state.deletion = null;
-        state.refocus = [currentFilter];
+      if (this.deletion?.pending) {
+        this.deletion.refocus = [currentFilter];
+      } else if (this.deletion) {
+        this.deletion = null;
+        this.refocus = [currentFilter];
       }
     }
     const chosen = tokens.filter((token) =>
-      state.selection.names.has(token.name)
+      this.selection.names.has(token.name)
     );
     const choose = (chosenTokens: Token[]): void => {
-      state.selection.names = new Set(chosenTokens.map((token) => token.name));
+      this.selection.names = new Set(chosenTokens.map((token) => token.name));
     };
-    return m('div', { class: 'tw:rounded-box tw:border tw:border-base-300' }, [
-      m(
-        'div',
-        {
-          class:
-            // The card's 1px border leaves a 1px smaller radius inside it.
-            'tw:grid tw:rounded-t-[calc(var(--radius-box)_-_1px)] tw:border-b tw:border-base-300 tw:bg-base-200',
-        },
-        [
+    // One root, so onupdate's refocus lookups stay scoped to this table.
+    return m('div', [
+      m(DataTable, {
+        header: m('div', { class: 'tw:grid' }, [
           m(FilterBar, {
             label: 'Filter tokens',
             // Lines the first tab's label up with the first column. The inset
             // is inside the scrolling tabs, so they scroll out at the card's
-            // edges. While rows are selected, the selection bar covers the
-            // tabs, which keep their place and scroll position.
-            class: `tw:col-start-1 tw:row-start-1 tw:pl-1 tw:max-sm:pl-2.5 ${chosen.length > 0 ? 'tw:invisible' : ''}`,
+            // edges. The underline overlaps the band's border. While rows are
+            // selected, the selection bar covers the tabs, which keep their
+            // place and scroll position.
+            class: `tw:col-start-1 tw:row-start-1 tw:-mb-px tw:pl-1 tw:max-sm:pl-2.5 ${chosen.length > 0 ? 'tw:invisible' : ''}`,
             options: filters.map((filter) => ({
               key: filter.key,
               label: filter.label,
               shortLabel: filter.shortLabel,
               href: filterHref(filter),
-              count: state.loaded
-                ? state.tokens.filter((token) => filter.matches(token, now))
+              count: this.loaded
+                ? this.tokens.filter((token) => filter.matches(token, now))
                     .length
                 : undefined,
               selected: filter === selected,
@@ -271,7 +259,7 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                     'aria-label': 'Clear selection',
                     onclick: () => {
                       choose([]);
-                      state.refocus = [currentFilter];
+                      this.refocus = [currentFilter];
                     },
                   },
                   [
@@ -282,12 +270,12 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                 m(
                   'button',
                   {
-                    // The theme's error red is too light to read as text, so
-                    // it's mixed with the text color.
+                    // Mixed with the text color, so the red reads as a label
+                    // rather than an alert.
                     class: `${selectionButtonClass} tw:text-[color-mix(in_oklab,var(--color-error)_55%,var(--color-base-content))] tw:hover:bg-error/10`,
                     'aria-label': 'Delete selected tokens',
                     onclick: () => {
-                      askToDelete(state, chosen, [selectAll, currentFilter]);
+                      this.askToDelete(chosen, [selectAll, currentFilter]);
                     },
                   },
                   [
@@ -297,155 +285,124 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
                 ),
               ]
             ),
-        ]
-      ),
-      m('div', { class: 'tw:overflow-x-auto' }, [
-        m('table', { class: 'tw:d-table tw:w-full' }, [
-          m('caption', { class: 'tw:sr-only' }, `${selected.label} tokens`),
-          m('thead', [
-            m('tr', [
-              m(
-                'th',
-                { class: 'tw:w-0 tw:pr-0' },
-                m('input', {
-                  type: 'checkbox',
-                  class: checkboxClass,
-                  'aria-label':
-                    selected.key === 'all'
-                      ? 'Select all tokens'
-                      : `Select all ${selected.label.toLowerCase()} tokens`,
-                  'data-testid': 'select-all',
-                  checked: tokens.length > 0 && chosen.length === tokens.length,
-                  indeterminate:
-                    chosen.length > 0 && chosen.length < tokens.length,
-                  disabled: tokens.length === 0,
-                  onchange: (event: Event) => {
-                    choose(
-                      (event.currentTarget as HTMLInputElement).checked
-                        ? tokens
-                        : []
-                    );
-                  },
-                })
-              ),
-              m(
-                SortableHeader,
-                // Keeps names from breaking at every hyphen on phones.
-                { column: sort.column('name'), class: 'tw:w-full tw:min-w-44' },
-                'Name'
-              ),
-              m(
-                SortableHeader,
-                { column: sort.column('iat'), class: 'tw:whitespace-nowrap' },
-                'Issued At'
-              ),
-              m(
-                SortableHeader,
-                { column: sort.column('nbf'), class: 'tw:whitespace-nowrap' },
-                'Not Before'
-              ),
-              m(
-                SortableHeader,
-                { column: sort.column('exp'), class: 'tw:whitespace-nowrap' },
-                'Expiration'
-              ),
-              // Holds the Delete button's width even when no rows are shown,
-              // so the columns don't shift between filters.
-              m(
-                'th',
-                { class: 'tw:min-w-28' },
-                m('span', { class: 'tw:sr-only' }, 'Actions')
-              ),
-            ]),
-          ]),
-          m(
-            'tbody',
-            tokens.map((token: Token, index) =>
-              m(TokenRow, {
-                key: token.id ?? token.name,
-                token,
-                now,
-                hiddenStatus: selected.impliedStatus,
-                selected: chosen.includes(token),
-                onselect: (isSelected: boolean) => {
-                  // From the live selection, not this render's, in case two
-                  // toggles land before a redraw.
-                  if (isSelected) {
-                    state.selection.names.add(token.name);
-                  } else {
-                    state.selection.names.delete(token.name);
-                  }
-                },
-                ondelete: () => {
-                  // The next row moves up into this one's place.
-                  askToDelete(
-                    state,
-                    [token],
-                    [
-                      rowDelete(`nth-child(${String(index + 1)})`),
-                      rowDelete('last-child'),
-                      selectAll,
-                      currentFilter,
-                    ]
-                  );
-                },
-              })
-            )
-          ),
         ]),
-      ]),
-      state.deletion &&
+        caption: `${selected.label} tokens`,
+        columns: [
+          m(
+            'th',
+            { class: 'tw:w-0 tw:pr-0' },
+            m('input', {
+              type: 'checkbox',
+              class: checkboxClass,
+              'aria-label':
+                selected.key === 'all'
+                  ? 'Select all tokens'
+                  : `Select all ${selected.label.toLowerCase()} tokens`,
+              'data-testid': 'select-all',
+              checked: tokens.length > 0 && chosen.length === tokens.length,
+              indeterminate: chosen.length > 0 && chosen.length < tokens.length,
+              disabled: tokens.length === 0,
+              onchange: (event: Event) => {
+                choose(
+                  (event.currentTarget as HTMLInputElement).checked
+                    ? tokens
+                    : []
+                );
+              },
+            })
+          ),
+          m(
+            SortableHeader,
+            // Keeps names from breaking at every hyphen on narrow screens.
+            { column: sort.column('name'), class: 'tw:w-full tw:min-w-44' },
+            'Name'
+          ),
+          m(
+            SortableHeader,
+            { column: sort.column('iat'), class: 'tw:whitespace-nowrap' },
+            'Issued At'
+          ),
+          m(
+            SortableHeader,
+            { column: sort.column('nbf'), class: 'tw:whitespace-nowrap' },
+            'Not Before'
+          ),
+          m(
+            SortableHeader,
+            { column: sort.column('exp'), class: 'tw:whitespace-nowrap' },
+            'Expiration'
+          ),
+          // Holds the Delete button's width even when no rows are shown, so
+          // the columns don't shift between filters.
+          m(
+            'th',
+            { class: 'tw:min-w-28' },
+            m('span', { class: 'tw:sr-only' }, 'Actions')
+          ),
+        ],
+        rows: tokens.map((token: Token, index) =>
+          m(TokenRow, {
+            key: token.id ?? token.name,
+            token,
+            now,
+            hiddenStatus: selected.impliedStatus,
+            selected: chosen.includes(token),
+            onselect: (isSelected: boolean) => {
+              // From the live selection, not this render's, in case two
+              // toggles land before a redraw.
+              if (isSelected) {
+                this.selection.names.add(token.name);
+              } else {
+                this.selection.names.delete(token.name);
+              }
+            },
+            ondelete: () => {
+              // The next row moves up into this one's place.
+              this.askToDelete(
+                [token],
+                [
+                  rowDelete(`nth-child(${String(index + 1)})`),
+                  rowDelete('last-child'),
+                  selectAll,
+                  currentFilter,
+                ]
+              );
+            },
+          })
+        ),
+        message:
+          tokens.length === 0 &&
+          (this.error !== null
+            ? m(LoadError, {
+                message: `Unable to load tokens: ${this.error}`,
+                testid: 'tokens-load-error',
+              })
+            : this.loaded &&
+              m(EmptyState, {
+                icon: faKey,
+                title: selected.emptyMessage,
+                hint: selected.emptyHint,
+                testid: 'empty-tokens-message',
+              })),
+      }),
+      this.deletion &&
         m(DeleteTokensDialog, {
-          tokens: state.deletion.tokens,
-          pending: state.deletion.pending,
-          error: state.deletion.error,
+          tokens: this.deletion.tokens,
+          pending: this.deletion.pending,
+          error: this.deletion.error,
           onconfirm: () => {
             // A second click can land before the button is disabled.
-            if (state.deletion && !state.deletion.pending) {
-              void deleteTokens(state, state.deletion);
+            if (this.deletion && !this.deletion.pending) {
+              void this.deleteTokens(this.deletion);
             }
           },
           onclose: () => {
-            if (state.deletion?.pending) {
-              return false;
-            }
-            state.deletion = null;
-            return true;
+            this.deletion = null;
           },
         }),
-      m('p', { class: 'tw:sr-only', role: 'status' }, state.status),
-      // Outside the scrolling table, so messages center on and wrap within
-      // the visible card.
-      tokens.length === 0 &&
-        (state.error !== null
-          ? m(
-              'p',
-              {
-                class: 'tw:px-4 tw:py-8 tw:text-center tw:text-sm',
-                role: 'alert',
-                'data-testid': 'tokens-load-error',
-              },
-              [
-                m(Icon, {
-                  icon: faCircleExclamation,
-                  class:
-                    'tw:mr-2 tw:inline-block tw:h-4 tw:w-4 tw:align-text-bottom tw:text-error',
-                }),
-                `Unable to load tokens: ${state.error}`,
-              ]
-            )
-          : state.loaded &&
-            m(
-              'p',
-              {
-                class:
-                  'tw:px-4 tw:py-8 tw:text-center tw:text-sm tw:text-base-content/70',
-                'data-testid': 'empty-tokens-message',
-              },
-              selected.emptyMessage
-            )),
+      m('p', { class: 'tw:sr-only', role: 'status' }, this.status),
     ]);
-  },
-};
+  }
+}
 
 export default TokenTable;

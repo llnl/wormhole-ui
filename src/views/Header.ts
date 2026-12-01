@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { faKey, faLink } from '@fortawesome/free-solid-svg-icons';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import { Component } from './Component';
 import Icon from './shared/Icon';
 
 interface NavTab {
@@ -14,48 +15,58 @@ const TABS: NavTab[] = [
   { href: '/routes', label: 'Routes', icon: faLink },
 ];
 
-const Header: m.Component = {
-  view: () => {
+class Header extends Component {
+  protected render(): m.Children {
     // m.route.get() includes the query string, so strip it before comparing
     // against tab hrefs.
     const currentPath = m.route.get().split('?')[0];
 
     return m(
-      'div',
+      'header',
       {
         class:
-          'tw:sticky tw:top-0 tw:z-50 tw:d-navbar tw:bg-base-100 tw:shadow-sm',
+          'tw:sticky tw:top-0 tw:z-50 tw:border-b tw:border-base-300 tw:bg-base-100',
       },
-      [
-        m('div', { class: 'tw:d-navbar-start' }, [
+      m(
+        'div',
+        {
+          class:
+            'tw:mx-auto tw:flex tw:h-14 tw:max-w-6xl tw:items-center tw:justify-between tw:gap-6 tw:px-4 tw:sm:px-6',
+        },
+        [
           m(
             'span',
-            { class: 'tw:d-btn tw:d-btn-ghost tw:text-xl' },
+            { class: 'tw:text-lg tw:font-semibold tw:tracking-tight' },
             'Wormhole'
           ),
-        ]),
-        m('div', { class: 'tw:d-navbar-end' }, [
           m(
-            'div',
-            { class: 'tw:d-tabs tw:d-tabs-box', role: 'tablist' },
-            TABS.map((tab) =>
-              m(
+            'nav',
+            { class: 'tw:flex tw:h-full tw:gap-6', 'aria-label': 'Main' },
+            TABS.map((tab) => {
+              const isActive = tab.href === currentPath;
+              return m(
                 m.route.Link,
                 {
                   key: tab.href,
                   href: tab.href,
-                  role: 'tab',
-                  class: 'tw:d-tab tw:gap-2',
-                  'aria-current': tab.href === currentPath ? 'page' : undefined,
+                  class: `tw:-mb-px tw:flex tw:items-center tw:gap-2 tw:border-b-2 tw:text-sm tw:font-medium tw:transition-colors ${
+                    isActive
+                      ? 'tw:border-primary tw:text-base-content'
+                      : 'tw:border-transparent tw:text-base-content/70 tw:hover:text-base-content'
+                  }`,
+                  'aria-current': isActive ? 'page' : undefined,
                 },
-                [m(Icon, { icon: tab.icon }), tab.label]
-              )
-            )
+                [
+                  m(Icon, { icon: tab.icon, class: 'tw:h-3.5 tw:w-3.5' }),
+                  tab.label,
+                ]
+              );
+            })
           ),
-        ]),
-      ]
+        ]
+      )
     );
-  },
-};
+  }
+}
 
 export default Header;

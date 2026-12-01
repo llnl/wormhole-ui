@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { faCheck, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import type { Token } from '../../../models/Token';
 import { TokenRepository } from '../../../repositories/TokenRepository';
+import { Component } from '../../Component';
 import Icon from '../../shared/Icon';
 
 const tokenRepo = new TokenRepository();
@@ -14,43 +15,65 @@ interface AttestTokenRowAttrs {
 type Outcome = 'pending' | 'kept' | 'deleted';
 type PendingAction = 'keep' | 'delete' | null;
 
-interface AttestTokenRowState {
-  outcome: Outcome;
-  pendingAction: PendingAction;
-  error: string | null;
-}
+class AttestTokenRow extends Component<AttestTokenRowAttrs> {
+  private outcome: Outcome = 'pending';
+  private pendingAction: PendingAction = null;
+  private error: string | null = null;
 
-const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
-  oninit: ({ state }) => {
-    state.outcome = 'pending';
-    state.pendingAction = null;
-    state.error = null;
-  },
-  view: ({ attrs, state }) => {
-    const { token } = attrs;
+  private async keepToken(): Promise<void> {
+    this.pendingAction = 'keep';
+    this.error = null;
+    m.redraw();
+    try {
+      await tokenRepo.attestToken(this.attrs.token);
+      this.outcome = 'kept';
+    } catch (error: unknown) {
+      this.error =
+        error instanceof Error ? error.message : 'Unable to attest token.';
+    } finally {
+      this.pendingAction = null;
+    }
+  }
+
+  private async deleteToken(): Promise<void> {
+    this.pendingAction = 'delete';
+    this.error = null;
+    m.redraw();
+    try {
+      await tokenRepo.deleteToken(this.attrs.token);
+      this.outcome = 'deleted';
+    } catch (error: unknown) {
+      this.error =
+        error instanceof Error ? error.message : 'Unable to delete token.';
+    } finally {
+      this.pendingAction = null;
+    }
+  }
+
+  protected render(): m.Children {
+    const { token } = this.attrs;
     const expired = token.isExpired();
     const notYetValid = token.isNotYetValid();
-    const expText = token.exp
-      ? (DateTime.fromSeconds(token.exp).toISODate() ?? 'N/A')
-      : 'N/A';
+    const expDate = token.exp
+      ? DateTime.fromSeconds(token.exp).toISODate()
+      : null;
 
     let control: m.Children;
-    if (state.outcome === 'kept') {
+    if (this.outcome === 'kept') {
       control = m(
         'span',
         {
           class:
-            'tw:d-badge tw:d-badge-success tw:gap-1.5 tw:whitespace-nowrap',
+            'tw:d-badge tw:d-badge-soft tw:d-badge-success tw:gap-1.5 tw:whitespace-nowrap',
           'data-testid': 'attest-token-status',
         },
         [m(Icon, { icon: faCheck, class: 'tw:h-3 tw:w-3' }), 'Kept']
       );
-    } else if (state.outcome === 'deleted') {
+    } else if (this.outcome === 'deleted') {
       control = m(
         'span',
         {
-          class:
-            'tw:d-badge tw:d-badge-neutral tw:gap-1.5 tw:whitespace-nowrap',
+          class: 'tw:d-badge tw:d-badge-soft tw:gap-1.5 tw:whitespace-nowrap',
           'data-testid': 'attest-token-status',
         },
         [m(Icon, { icon: faTrashCan, class: 'tw:h-3 tw:w-3' }), 'Deleted']
@@ -83,7 +106,7 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
         'Unavailable'
       );
     } else {
-      const isSubmitting = state.pendingAction !== null;
+      const isSubmitting = this.pendingAction !== null;
 
       control = m('div', { class: 'tw:flex tw:gap-2' }, [
         m(
@@ -92,56 +115,24 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
             class: 'tw:d-btn tw:d-btn-sm tw:d-btn-primary',
             'data-testid': 'attest-token-keep-button',
             disabled: isSubmitting,
-            onclick: async () => {
-              state.pendingAction = 'keep';
-              state.error = null;
-              m.redraw();
-              try {
-                await tokenRepo.attestToken(token);
-                state.outcome = 'kept';
-              } catch (error: unknown) {
-                state.error =
-                  error instanceof Error
-                    ? error.message
-                    : 'Unable to attest token.';
-              } finally {
-                state.pendingAction = null;
-              }
-            },
+            onclick: () => this.keepToken(),
           },
           [
             m(Icon, { icon: faCheck, class: 'tw:h-3 tw:w-3' }),
-            state.pendingAction === 'keep'
-              ? 'Keeping...'
-              : 'Still in use, keep',
+            this.pendingAction === 'keep' ? 'Keeping...' : 'Still in use, keep',
           ]
         ),
         m(
           'button',
           {
-            class: 'tw:d-btn tw:d-btn-sm tw:d-btn-error',
+            class: 'tw:d-btn tw:d-btn-sm tw:d-btn-soft tw:d-btn-error',
             'data-testid': 'attest-token-delete-button',
             disabled: isSubmitting,
-            onclick: async () => {
-              state.pendingAction = 'delete';
-              state.error = null;
-              m.redraw();
-              try {
-                await tokenRepo.deleteToken(token);
-                state.outcome = 'deleted';
-              } catch (error: unknown) {
-                state.error =
-                  error instanceof Error
-                    ? error.message
-                    : 'Unable to delete token.';
-              } finally {
-                state.pendingAction = null;
-              }
-            },
+            onclick: () => this.deleteToken(),
           },
           [
             m(Icon, { icon: faTrashCan, class: 'tw:h-3 tw:w-3' }),
-            state.pendingAction === 'delete' ? 'Deleting...' : 'Unused, delete',
+            this.pendingAction === 'delete' ? 'Deleting...' : 'Unused, delete',
           ]
         ),
       ]);
@@ -151,30 +142,41 @@ const AttestTokenRow: m.Component<AttestTokenRowAttrs, AttestTokenRowState> = {
       'div',
       {
         class:
-          'tw:flex tw:flex-col tw:gap-1 tw:border tw:border-base-300 tw:rounded-md tw:p-3',
+          'tw:flex tw:flex-col tw:gap-2 tw:rounded-box tw:border tw:border-base-300 tw:p-3',
         'data-testid': `attest-token-row-${token.name}`,
       },
       [
-        m('div', { class: 'tw:flex tw:items-center tw:justify-between' }, [
-          m('div', { class: 'tw:flex tw:flex-col' }, [
-            m('span', { class: 'tw:font-medium' }, token.name),
-            m(
-              'span',
-              { class: 'tw:text-xs tw:text-base-content/60' },
-              `Expires ${expText}`
-            ),
-          ]),
-          control,
-        ]),
-        state.error &&
+        m(
+          'div',
+          {
+            class:
+              'tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3',
+          },
+          [
+            m('div', { class: 'tw:flex tw:flex-col' }, [
+              m('span', { class: 'tw:font-medium' }, token.name),
+              m(
+                'span',
+                { class: 'tw:text-xs tw:tabular-nums tw:text-base-content/70' },
+                expDate ? `Expires ${expDate}` : 'No expiration'
+              ),
+            ]),
+            control,
+          ]
+        ),
+        this.error &&
           m(
             'div',
-            { class: 'tw:d-alert tw:d-alert-error tw:text-sm tw:py-2' },
-            state.error
+            {
+              class:
+                'tw:d-alert tw:d-alert-error tw:d-alert-soft tw:py-2 tw:text-sm',
+              role: 'alert',
+            },
+            this.error
           ),
       ]
     );
-  },
-};
+  }
+}
 
 export default AttestTokenRow;

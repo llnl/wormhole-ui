@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { Component } from '../Component';
 
 export interface FilterOption {
   key: string;
@@ -17,48 +18,50 @@ interface FilterBarAttrs {
   class?: string;
 }
 
-interface FilterBarState {
-  revealed?: string;
-}
-
-// On narrow screens the tabs scroll sideways, which could hide the selected
-// one. Only reveal it when the selection or the tabs' width changes, so
-// redraws don't undo the user's own scrolling.
-const revealSelected = ({
-  attrs,
-  dom,
-  state,
-}: m.VnodeDOM<FilterBarAttrs, FilterBarState>): void => {
-  const selected = attrs.options.find((option) => option.selected);
-  const revealed = `${selected?.key ?? ''}:${String(dom.scrollWidth)}`;
-  const tab = dom.querySelector('[aria-current="page"]');
-  if (revealed === state.revealed || tab === null) {
-    return;
-  }
-  state.revealed = revealed;
-  // Leave part of the next tab showing as a hint that the tabs scroll.
-  const peek = 24;
-  const bar = dom.getBoundingClientRect();
-  const { left, right } = tab.getBoundingClientRect();
-  if (left - peek < bar.left) {
-    dom.scrollLeft -= bar.left - left + peek;
-  } else if (right + peek > bar.right) {
-    dom.scrollLeft += right + peek - bar.right;
-  }
-};
-
 /** Tabs that switch a list between filtered views, each with its count. */
-const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
-  oncreate: revealSelected,
-  onupdate: revealSelected,
-  view: ({ attrs }) =>
-    m(
+class FilterBar extends Component<FilterBarAttrs> {
+  private revealed?: string;
+
+  oncreate({ dom }: m.CVnodeDOM<FilterBarAttrs>): void {
+    this.revealSelected(dom);
+  }
+
+  onupdate({ dom }: m.CVnodeDOM<FilterBarAttrs>): void {
+    this.revealSelected(dom);
+  }
+
+  // On narrow screens the tabs scroll sideways, which could hide the selected
+  // one. Only reveal it when the selection or the tabs' width changes, so
+  // redraws don't undo the user's own scrolling.
+  private revealSelected(dom: Element): void {
+    const selected = this.attrs.options.find((option) => option.selected);
+    const revealed = `${selected?.key ?? ''}:${String(dom.scrollWidth)}`;
+    const tab = dom.querySelector('[aria-current="page"]');
+    if (revealed === this.revealed || tab === null) {
+      return;
+    }
+    this.revealed = revealed;
+    // Leave part of the next tab showing as a hint that the tabs scroll.
+    const peek = 24;
+    const bar = dom.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    if (left - peek < bar.left) {
+      dom.scrollLeft -= bar.left - left + peek;
+    } else if (right + peek > bar.right) {
+      dom.scrollLeft += right + peek - bar.right;
+    }
+  }
+
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'nav',
       {
         'aria-label': attrs.label,
         // The partly shown next tab hints at scrolling instead of a
-        // scrollbar.
-        class: `tw:d-tabs tw:d-tabs-border tw:flex-nowrap tw:overflow-x-auto tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden ${attrs.class ?? ''}`,
+        // scrollbar. The selected tab's underline is a border rather than
+        // daisyUI's pseudo element, which contrast checkers can't see past.
+        class: `tw:d-tabs tw:flex-nowrap tw:overflow-x-auto tw:[scrollbar-width:none] tw:[&::-webkit-scrollbar]:hidden ${attrs.class ?? ''}`,
       },
       attrs.options.map((option) =>
         m(
@@ -68,7 +71,7 @@ const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
             href: option.href,
             options: { replace: option.selected },
             // daisyUI's unselected tab text is too faint to read comfortably.
-            class: `tw:d-tab tw:shrink-0 tw:gap-1.5 tw:max-sm:gap-1 tw:max-sm:[--d-tab-p:0.375rem] ${option.selected ? '' : 'tw:text-base-content/70 tw:hover:text-base-content'}`,
+            class: `tw:d-tab tw:shrink-0 tw:gap-1.5 tw:border-b-3 tw:max-sm:gap-1 tw:max-sm:[--d-tab-p:0.375rem] ${option.selected ? 'tw:border-current' : 'tw:border-transparent tw:text-base-content/70 tw:hover:text-base-content'}`,
             'aria-current': option.selected ? 'page' : undefined,
             'data-testid': `filter-${option.key}`,
           },
@@ -97,7 +100,8 @@ const FilterBar: m.Component<FilterBarAttrs, FilterBarState> = {
           ]
         )
       )
-    ),
-};
+    );
+  }
+}
 
 export default FilterBar;

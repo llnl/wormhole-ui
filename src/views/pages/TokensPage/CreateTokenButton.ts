@@ -1,7 +1,11 @@
 import m from 'mithril';
 import { DateTime } from 'luxon';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { Token } from '../../../models/Token';
 import { TokenRepository } from '../../../repositories/TokenRepository';
+import { Component } from '../../Component';
+import Dialog from '../../shared/Dialog';
+import Icon from '../../shared/Icon';
 
 const tokenRepo = new TokenRepository();
 
@@ -9,200 +13,222 @@ interface CreateTokenButtonAttrs {
   oncreated: (createdToken: string) => void;
 }
 
-interface CreateTokenButtonState {
-  isOpen: boolean;
-  name: string;
-  nbf: string;
-  exp: string;
-  isSubmitting: boolean;
-  error: string | null;
-}
-
-const close = (state: CreateTokenButtonState): void => {
-  state.isOpen = false;
-};
-
-const open = (state: CreateTokenButtonState): void => {
-  state.isOpen = true;
-  state.name = '';
-  state.nbf = '';
-  state.exp = '';
-  state.error = null;
-};
-
 const unixSeconds = (value: string): number | null =>
   value ? DateTime.fromISO(value).toSeconds() : null;
 
-const CreateTokenButton: m.Component<
-  CreateTokenButtonAttrs,
-  CreateTokenButtonState
-> = {
-  oninit: ({ state }) => {
-    state.isOpen = false;
-    state.name = '';
-    state.nbf = '';
-    state.exp = '';
-    state.isSubmitting = false;
-    state.error = null;
-  },
-  view: ({ attrs, state }) => [
-    m(
-      'button',
-      {
-        class: 'tw:d-btn tw:d-btn-primary',
-        'data-testid': 'create-token-button',
-        onclick: () => {
-          open(state);
+class CreateTokenButton extends Component<CreateTokenButtonAttrs> {
+  private isOpen = false;
+  private name = '';
+  private nbf = '';
+  private exp = '';
+  private isSubmitting = false;
+  private error: string | null = null;
+
+  private open(): void {
+    this.isOpen = true;
+    this.name = '';
+    this.nbf = '';
+    this.exp = '';
+    this.error = null;
+  }
+
+  private close(): void {
+    this.isOpen = false;
+  }
+
+  private async submit(): Promise<void> {
+    const name = this.name.trim();
+    if (!name) {
+      this.error = 'Name is required.';
+      return;
+    }
+
+    this.isSubmitting = true;
+    this.error = null;
+
+    try {
+      const token = new Token({
+        name,
+        nbf: unixSeconds(this.nbf),
+        exp: unixSeconds(this.exp),
+      });
+      const createdToken = await tokenRepo.createToken(token);
+      this.close();
+      this.attrs.oncreated(createdToken);
+    } catch (error: unknown) {
+      this.error =
+        error instanceof Error ? error.message : 'Unable to create token.';
+    } finally {
+      this.isSubmitting = false;
+    }
+  }
+
+  protected render(): m.Children {
+    return [
+      m(
+        'button',
+        {
+          class: 'tw:d-btn tw:d-btn-primary tw:gap-2',
+          'data-testid': 'create-token-button',
+          onclick: () => {
+            this.open();
+          },
         },
-      },
-      'Create Token'
-    ),
-    state.isOpen &&
-      m('div', { class: 'tw:d-modal tw:d-modal-open' }, [
-        m('div', { class: 'tw:d-modal-box' }, [
-          m('h3', { class: 'tw:text-lg tw:font-bold tw:mb-4' }, 'Create Token'),
-          m(
-            'form',
-            {
-              class: 'tw:flex tw:flex-col tw:gap-4',
-              onsubmit: async (event: SubmitEvent) => {
-                event.preventDefault();
-                const name = state.name.trim();
-                if (!name) {
-                  state.error = 'Name is required.';
-                  return;
-                }
-
-                state.isSubmitting = true;
-                state.error = null;
-
-                try {
-                  const token = new Token({
-                    name,
-                    nbf: unixSeconds(state.nbf),
-                    exp: unixSeconds(state.exp),
-                  });
-                  const createdToken = await tokenRepo.createToken(token);
-                  close(state);
-                  attrs.oncreated(createdToken);
-                } catch (error: unknown) {
-                  state.error =
-                    error instanceof Error
-                      ? error.message
-                      : 'Unable to create token.';
-                } finally {
-                  state.isSubmitting = false;
-                }
-              },
+        [m(Icon, { icon: faPlus, class: 'tw:h-3.5 tw:w-3.5' }), 'Create Token']
+      ),
+      this.isOpen &&
+        m(
+          Dialog,
+          {
+            title: 'Create Token',
+            pending: this.isSubmitting,
+            onclose: () => {
+              this.close();
             },
-            [
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
+          },
+          [
+            m(
+              'form',
+              {
+                class: 'tw:mt-4 tw:flex tw:flex-col tw:gap-4',
+                onsubmit: (event: SubmitEvent) => {
+                  event.preventDefault();
+                  return this.submit();
+                },
+              },
+              [
+                m('div', { class: 'tw:d-fieldset tw:p-0' }, [
                   m(
-                    'span',
-                    {
-                      class: 'tw:d-label-text tw:font-medium',
-                    },
+                    'label',
+                    { class: 'tw:d-fieldset-legend', for: 'create-token-name' },
                     'Name'
                   ),
-                ]),
-                m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
-                  type: 'text',
-                  placeholder: 'Token name',
-                  'data-testid': 'token-name-input',
-                  required: true,
-                  value: state.name,
-                  oninput: (event: InputEvent) => {
-                    state.name = (
-                      event.currentTarget as HTMLInputElement
-                    ).value;
-                  },
-                }),
-              ]),
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
-                  m(
-                    'span',
-                    {
-                      class: 'tw:d-label-text tw:font-medium',
+                  m('input', {
+                    id: 'create-token-name',
+                    'aria-describedby': 'create-token-name-hint',
+                    autofocus: true,
+                    class: 'tw:d-input tw:w-full',
+                    type: 'text',
+                    'data-testid': 'token-name-input',
+                    required: true,
+                    value: this.name,
+                    oninput: (event: InputEvent) => {
+                      this.name = (
+                        event.currentTarget as HTMLInputElement
+                      ).value;
                     },
-                    'Not Before'
+                  }),
+                  m(
+                    'p',
+                    {
+                      id: 'create-token-name-hint',
+                      class: 'tw:d-fieldset-label tw:text-base-content/70',
+                    },
+                    'Must be unique, including expired tokens.'
                   ),
                 ]),
-                m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
-                  type: 'date',
-                  'data-testid': 'token-nbf-input',
-                  value: state.nbf,
-                  oninput: (event: InputEvent) => {
-                    state.nbf = (event.currentTarget as HTMLInputElement).value;
-                  },
-                }),
-              ]),
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
+                m('div', { class: 'tw:grid tw:gap-4 tw:sm:grid-cols-2' }, [
+                  m('div', { class: 'tw:d-fieldset tw:p-0' }, [
+                    m(
+                      'label',
+                      {
+                        class: 'tw:d-fieldset-legend',
+                        for: 'create-token-nbf',
+                      },
+                      'Not Before'
+                    ),
+                    m('input', {
+                      id: 'create-token-nbf',
+                      'aria-describedby': 'create-token-nbf-hint',
+                      class: 'tw:d-input tw:w-full',
+                      type: 'date',
+                      'data-testid': 'token-nbf-input',
+                      value: this.nbf,
+                      oninput: (event: InputEvent) => {
+                        this.nbf = (
+                          event.currentTarget as HTMLInputElement
+                        ).value;
+                      },
+                    }),
+                    m(
+                      'p',
+                      {
+                        id: 'create-token-nbf-hint',
+                        class: 'tw:d-fieldset-label tw:text-base-content/70',
+                      },
+                      'Leave blank to start now.'
+                    ),
+                  ]),
+                  m('div', { class: 'tw:d-fieldset tw:p-0' }, [
+                    m(
+                      'label',
+                      {
+                        class: 'tw:d-fieldset-legend',
+                        for: 'create-token-exp',
+                      },
+                      'Expiration'
+                    ),
+                    m('input', {
+                      id: 'create-token-exp',
+                      'aria-describedby': 'create-token-exp-hint',
+                      class: 'tw:d-input tw:w-full',
+                      type: 'date',
+                      'data-testid': 'token-exp-input',
+                      value: this.exp,
+                      oninput: (event: InputEvent) => {
+                        this.exp = (
+                          event.currentTarget as HTMLInputElement
+                        ).value;
+                      },
+                    }),
+                    m(
+                      'p',
+                      {
+                        id: 'create-token-exp-hint',
+                        class: 'tw:d-fieldset-label tw:text-base-content/70',
+                      },
+                      'Leave blank to expire in 30 days.'
+                    ),
+                  ]),
+                ]),
+                this.error &&
                   m(
-                    'span',
+                    'div',
                     {
-                      class: 'tw:d-label-text tw:font-medium',
+                      class:
+                        'tw:d-alert tw:d-alert-error tw:d-alert-soft tw:text-sm',
+                      role: 'alert',
                     },
-                    'Expiration'
+                    this.error
+                  ),
+                m('div', { class: 'tw:d-modal-action tw:mt-2' }, [
+                  m(
+                    'button',
+                    {
+                      class: 'tw:d-btn tw:d-btn-ghost tw:hover:bg-base-300',
+                      type: 'button',
+                      disabled: this.isSubmitting,
+                      'data-close': true,
+                    },
+                    'Cancel'
+                  ),
+                  m(
+                    'button',
+                    {
+                      class: 'tw:d-btn tw:d-btn-primary',
+                      type: 'submit',
+                      'data-testid': 'submit-create-token-button',
+                      disabled: this.isSubmitting || !this.name.trim(),
+                    },
+                    this.isSubmitting ? 'Creating...' : 'Create'
                   ),
                 ]),
-                m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
-                  type: 'date',
-                  'data-testid': 'token-exp-input',
-                  value: state.exp,
-                  oninput: (event: InputEvent) => {
-                    state.exp = (event.currentTarget as HTMLInputElement).value;
-                  },
-                }),
-              ]),
-              state.error &&
-                m(
-                  'div',
-                  {
-                    class: 'tw:d-alert tw:d-alert-error tw:text-sm',
-                  },
-                  state.error
-                ),
-              m('div', { class: 'tw:d-modal-action tw:mt-2' }, [
-                m(
-                  'button',
-                  {
-                    class: 'tw:d-btn',
-                    type: 'button',
-                    disabled: state.isSubmitting,
-                    onclick: () => {
-                      close(state);
-                    },
-                  },
-                  'Cancel'
-                ),
-                m(
-                  'button',
-                  {
-                    class: 'tw:d-btn tw:d-btn-primary',
-                    type: 'submit',
-                    'data-testid': 'submit-create-token-button',
-                    disabled: state.isSubmitting || !state.name.trim(),
-                  },
-                  state.isSubmitting ? 'Creating...' : 'Create'
-                ),
-              ]),
-            ]
-          ),
-        ]),
-        m('button', {
-          class: 'tw:d-modal-backdrop',
-          onclick: () => {
-            close(state);
-          },
-        }),
-      ]),
-  ],
-};
+              ]
+            ),
+          ]
+        ),
+    ];
+  }
+}
 
 export default CreateTokenButton;
