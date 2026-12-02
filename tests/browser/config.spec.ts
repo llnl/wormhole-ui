@@ -16,7 +16,7 @@ test.describe('Config', () => {
     await expect(page.getByTestId('config-error')).toContainText(
       'Config error'
     );
-    await expect(page.getByRole('tab', { name: 'Tokens' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Tokens' })).toBeHidden();
   });
 
   test('shows an error instead of the app when the UI config cannot be loaded', async ({
@@ -36,7 +36,7 @@ test.describe('Config', () => {
     await expect(page.getByTestId('config-error')).toContainText(
       'UI config error'
     );
-    await expect(page.getByRole('tab', { name: 'Tokens' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Tokens' })).toBeHidden();
   });
 
   test('sends API requests to the service URLs from the UI config', async ({

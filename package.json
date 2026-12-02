@@ -17,8 +17,8 @@
     "gen:token-service-api-types": "openapi-typescript http://localhost:${TOKEN_SERVICE_PORT:-5051}/openapi.json -o src/token-service-api-types.ts && npm run lint:fix",
     "gen:route-registry-api-types": "openapi-typescript http://localhost:${ROUTE_REGISTRY_PORT:-5052}/openapi.json -o src/route-registry-api-types.ts && npm run lint:fix",
     "check:api-types": "npm run gen:api-types && git diff --exit-code -- src/token-service-api-types.ts src/route-registry-api-types.ts",
-    "lint": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"*.config.ts\" &&eslint .",
-    "lint:fix": "eslint . --fix && prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"*.config.ts\""
+    "lint": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"*.config.ts\" &&eslint .",
+    "lint:fix": "eslint . --fix && prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"*.config.ts\""
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "7.3.1",
@@ -29,6 +29,7 @@
     "mithril": "2.3.8"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
