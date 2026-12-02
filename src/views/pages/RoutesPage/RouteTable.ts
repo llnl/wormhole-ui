@@ -42,63 +42,62 @@ class RouteTable extends Component {
 
   protected render(): m.Children {
     const routes: Route[] = routeSort.apply(this.routes);
-    return m(DataTable, {
-      columns: [
-        m(
-          SortableHeader,
-          { column: routeSort.column('name'), class: 'tw:w-full' },
-          'Name'
-        ),
-        m(
-          SortableHeader,
-          { column: routeSort.column('src'), class: 'tw:whitespace-nowrap' },
-          'Public URL'
-        ),
-        m(
-          SortableHeader,
-          { column: routeSort.column('dst'), class: 'tw:whitespace-nowrap' },
-          'Destination'
-        ),
-        m(
-          SortableHeader,
-          {
-            column: routeSort.column('community'),
-            class: 'tw:whitespace-nowrap',
-          },
-          'Community'
-        ),
-      ],
-      rows: routes.map((route: Route) =>
-        m(RouteRow, { key: route.id ?? route.name, route })
-      ),
-      // Nothing until the routes arrive, so the empty state doesn't flash
-      // before the rows.
-      message:
-        routes.length === 0 &&
-        (this.error !== null
-          ? m(LoadError, {
-              message: `Unable to load routes: ${this.error}`,
-              testid: 'routes-load-error',
-            })
-          : this.loaded &&
-            m(EmptyState, {
-              icon: faLink,
-              title: 'No routes online',
-              hint: [
-                "Services appear here while they're open with ",
-                m(
-                  'code',
-                  {
-                    class:
-                      'tw:rounded tw:border tw:border-base-300 tw:bg-base-200 tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:text-base-content',
-                  },
-                  'wh open'
-                ),
-                '.',
-              ],
-              testid: 'empty-routes-message',
-            })),
-    });
+    return (
+      <DataTable
+        columns={[
+          <SortableHeader column={routeSort.column('name')} class="tw:w-full">
+            Name
+          </SortableHeader>,
+          <SortableHeader
+            column={routeSort.column('src')}
+            class="tw:whitespace-nowrap"
+          >
+            Public URL
+          </SortableHeader>,
+          <SortableHeader
+            column={routeSort.column('dst')}
+            class="tw:whitespace-nowrap"
+          >
+            Destination
+          </SortableHeader>,
+          <SortableHeader
+            column={routeSort.column('community')}
+            class="tw:whitespace-nowrap"
+          >
+            Community
+          </SortableHeader>,
+        ]}
+        rows={routes.map((route: Route) => (
+          <RouteRow key={route.id ?? route.name} route={route} />
+        ))}
+        // Nothing until the routes arrive, so the empty state doesn't flash
+        // before the rows.
+        message={
+          routes.length === 0 &&
+          (this.error !== null ? (
+            <LoadError
+              message={`Unable to load routes: ${this.error}`}
+              testid="routes-load-error"
+            />
+          ) : (
+            this.loaded && (
+              <EmptyState
+                icon={faLink}
+                title="No routes online"
+                hint={[
+                  "Services appear here while they're open with ",
+                  <code class="tw:rounded tw:border tw:border-base-300 tw:bg-base-200 tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-xs tw:text-base-content">
+                    wh open
+                  </code>,
+                  '.',
+                ]}
+                testid="empty-routes-message"
+              />
+            )
+          ))
+        }
+      />
+    );
   }
 }
 
