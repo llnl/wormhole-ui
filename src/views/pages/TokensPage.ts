@@ -12,51 +12,42 @@ class TokensPage extends Component {
 
   protected render(): m.Children {
     const children: m.Children = [
-      m(
-        PageHeader,
-        {
-          key: 'page-header',
-          title: 'Tokens',
-        },
-        [
-          m(AttestTokensButton, {
-            onclose: () => {
-              this.tokenTableKey += 1;
-            },
-          }),
-          m(CreateTokenButton, {
-            oncreated: (createdToken: string) => {
-              this.createdToken = createdToken;
-              this.tokenTableKey += 1;
-              // Switch to the default filter, where new tokens normally
-              // appear.
-              if (m.route.get() !== '/tokens') {
-                m.route.set('/tokens', undefined, { replace: true });
-              }
-            },
-          }),
-        ]
-      ),
+      <PageHeader key="page-header" title="Tokens">
+        <AttestTokensButton
+          onclose={() => {
+            this.tokenTableKey += 1;
+          }}
+        />
+        <CreateTokenButton
+          oncreated={(createdToken: string) => {
+            this.createdToken = createdToken;
+            this.tokenTableKey += 1;
+            // Switch to the default filter, where new tokens normally
+            // appear.
+            if (m.route.get() !== '/tokens') {
+              m.route.set('/tokens', undefined, { replace: true });
+            }
+          }}
+        />
+      </PageHeader>,
     ];
 
     if (this.createdToken) {
       children.push(
-        m(CreatedTokenAlert, {
-          key: 'created-token-alert',
-          token: this.createdToken,
-          ondismiss: () => {
+        <CreatedTokenAlert
+          key="created-token-alert"
+          token={this.createdToken}
+          ondismiss={() => {
             this.createdToken = null;
-          },
-        })
+          }}
+        />
       );
     }
 
     children.push(
-      m(
-        'div',
-        { key: `token-table-${String(this.tokenTableKey)}` },
-        m(TokenTable)
-      )
+      <div key={`token-table-${String(this.tokenTableKey)}`}>
+        <TokenTable />
+      </div>
     );
 
     return children;

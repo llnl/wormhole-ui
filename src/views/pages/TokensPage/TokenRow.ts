@@ -45,17 +45,17 @@ const badges: Record<
 
 const renderTimestampCell = (seconds: number | null): m.Children => {
   if (seconds === null) {
-    return m('td', missingValue());
+    return <td>{missingValue()}</td>;
   }
   const dt = DateTime.fromSeconds(seconds);
   const fullTimestamp = dt.toISO();
-  return m(
-    'td',
-    {
-      class: 'tw:whitespace-nowrap tw:tabular-nums tw:text-base-content/80',
-      ...(fullTimestamp ? { title: fullTimestamp } : {}),
-    },
-    dt.toISODate() ?? missingValue()
+  return (
+    <td
+      class="tw:whitespace-nowrap tw:tabular-nums tw:text-base-content/80"
+      {...(fullTimestamp ? { title: fullTimestamp } : {})}
+    >
+      {dt.toISODate() ?? missingValue()}
+    </td>
   );
 };
 
@@ -67,76 +67,56 @@ class TokenRow extends Component<TokenRowAttrs> {
       status === 'valid' || status === attrs.hiddenStatus
         ? null
         : badges[status];
-    return m(
-      'tr',
-      {
+    return (
+      <tr
         // Selected rows keep their own tint instead of the hover one, so the
         // two states don't look alike.
-        class: `tw:transition-colors ${attrs.selected ? 'tw:bg-primary/10' : 'tw:hover:bg-base-200'}`,
-        'data-testid': `token-row-${attrs.token.name}`,
-      },
-      [
-        m(
-          'td',
-          { class: 'tw:pr-0' },
-          m('input', {
-            type: 'checkbox',
-            class: checkboxClass,
-            'aria-label': `Select ${attrs.token.name}`,
-            checked: attrs.selected,
-            onchange: (event: Event) => {
+        class={`tw:transition-colors ${attrs.selected ? 'tw:bg-primary/10' : 'tw:hover:bg-base-200'}`}
+        data-testid={`token-row-${attrs.token.name}`}
+      >
+        <td class="tw:pr-0">
+          <input
+            type="checkbox"
+            class={checkboxClass}
+            aria-label={`Select ${attrs.token.name}`}
+            checked={attrs.selected}
+            onchange={(event: Event) => {
               attrs.onselect((event.currentTarget as HTMLInputElement).checked);
-            },
-          })
-        ),
-        m(
-          'td',
-          m(
-            'div',
-            {
-              class:
-                'tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1',
-            },
-            [
-              m(
-                'span',
-                { class: 'tw:font-medium', 'data-testid': 'token-name' },
-                attrs.token.name
-              ),
-              badge &&
-                m(
-                  'span',
-                  {
-                    class: `tw:d-badge tw:d-badge-sm tw:border-transparent tw:whitespace-nowrap ${badge.class}`,
-                    'data-testid': 'token-status',
-                  },
-                  badge.label
-                ),
-            ]
-          )
-        ),
-        renderTimestampCell(attrs.token.iat),
-        renderTimestampCell(attrs.token.nbf),
-        renderTimestampCell(attrs.token.exp),
-        // Without vertical padding the button sits within the text rows'
-        // height instead of stretching every row.
-        m('td', { class: 'tw:py-0 tw:pr-1' }, [
-          m(
-            'button',
-            {
-              class:
-                'tw:d-btn tw:d-btn-ghost tw:d-btn-sm tw:gap-1.5 tw:font-normal tw:text-base-content/70 tw:hover:text-base-content',
-              'aria-label': `Delete ${attrs.token.name}`,
-              'data-testid': 'delete-token-button',
-              onclick: attrs.ondelete,
-            },
-            [
-              m(Icon, { icon: faTrashCan, class: 'tw:h-3.5 tw:w-3.5' }),
-              'Delete',
-            ]
-          ),
-        ]),
-      ]
+            }}
+          />
+        </td>
+        <td>
+          <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1">
+            <span class="tw:font-medium" data-testid="token-name">
+              {attrs.token.name}
+            </span>
+            {badge && (
+              <span
+                class={`tw:d-badge tw:d-badge-sm tw:border-transparent tw:whitespace-nowrap ${badge.class}`}
+                data-testid="token-status"
+              >
+                {badge.label}
+              </span>
+            )}
+          </div>
+        </td>
+        {renderTimestampCell(attrs.token.iat)}
+        {renderTimestampCell(attrs.token.nbf)}
+        {renderTimestampCell(attrs.token.exp)}
+        {/* Without vertical padding the button sits within the text rows'
+            height instead of stretching every row. */}
+        <td class="tw:py-0 tw:pr-1">
+          <button
+            class="tw:d-btn tw:d-btn-ghost tw:d-btn-sm tw:gap-1.5 tw:font-normal tw:text-base-content/70 tw:hover:text-base-content"
+            aria-label={`Delete ${attrs.token.name}`}
+            data-testid="delete-token-button"
+            onclick={attrs.ondelete}
+          >
+            <Icon icon={faTrashCan} class="tw:h-3.5 tw:w-3.5" />
+            Delete
+          </button>
+        </td>
+      </tr>
     );
   }
 }
