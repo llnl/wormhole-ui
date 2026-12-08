@@ -19,10 +19,14 @@ try {
     root,
     m(
       'div',
-      { class: 'tw:p-4' },
+      { class: 'tw:mx-auto tw:max-w-2xl tw:px-4 tw:py-10' },
       m(
         'div',
-        { class: 'tw:d-alert tw:d-alert-error', 'data-testid': 'config-error' },
+        {
+          class: 'tw:d-alert tw:d-alert-error tw:d-alert-soft',
+          role: 'alert',
+          'data-testid': 'config-error',
+        },
         `Unable to load configuration: ${
           error instanceof Error
             ? error.message

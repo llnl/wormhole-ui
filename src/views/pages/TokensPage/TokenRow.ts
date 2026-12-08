@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import type { Token, TokenStatus } from '../../../models/Token';
 import Icon from '../../shared/Icon';
+import { missingValue } from '../../shared/DataTable';
 
 // daisyUI's default checkbox is round enough to pass for a radio button, too
 // faint to see when unchecked, and barely marked when checked.
@@ -19,8 +20,8 @@ interface TokenRowAttrs {
   ondelete: () => void;
 }
 
-// The theme's warning and info colors are too light to read as text, so the
-// labels mix them with the text color.
+// The theme's warning color is too light to read as text, so the labels mix
+// the theme colors with the text color.
 const badges: Record<
   Exclude<TokenStatus, 'valid'>,
   { label: string; class: string }
@@ -43,17 +44,17 @@ const badges: Record<
 
 const renderTimestampCell = (seconds: number | null): m.Children => {
   if (seconds === null) {
-    return m('td', { class: 'tw:whitespace-nowrap' }, 'N/A');
+    return m('td', missingValue());
   }
   const dt = DateTime.fromSeconds(seconds);
   const fullTimestamp = dt.toISO();
   return m(
     'td',
     {
-      class: 'tw:whitespace-nowrap',
+      class: 'tw:whitespace-nowrap tw:tabular-nums tw:text-base-content/80',
       ...(fullTimestamp ? { title: fullTimestamp } : {}),
     },
-    dt.toISODate() ?? 'N/A'
+    dt.toISODate() ?? missingValue()
   );
 };
 
@@ -67,7 +68,9 @@ const TokenRow: m.Component<TokenRowAttrs> = {
     return m(
       'tr',
       {
-        class: attrs.selected ? 'tw:bg-base-200' : '',
+        // Selected rows keep their own tint instead of the hover one, so the
+        // two states don't look alike.
+        class: `tw:transition-colors ${attrs.selected ? 'tw:bg-primary/10' : 'tw:hover:bg-base-200'}`,
         'data-testid': `token-row-${attrs.token.name}`,
       },
       [
@@ -93,7 +96,11 @@ const TokenRow: m.Component<TokenRowAttrs> = {
                 'tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1',
             },
             [
-              m('span', { 'data-testid': 'token-name' }, attrs.token.name),
+              m(
+                'span',
+                { class: 'tw:font-medium', 'data-testid': 'token-name' },
+                attrs.token.name
+              ),
               badge &&
                 m(
                   'span',

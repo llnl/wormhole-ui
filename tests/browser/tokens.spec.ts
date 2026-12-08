@@ -52,6 +52,26 @@ test.describe('Tokens page', () => {
     });
   });
 
+  test.describe('with a non-default token lifetime', () => {
+    test.use({
+      tokenServiceConfig: {
+        token: { session_name: '_session', max_lifetime_days: 45 },
+      },
+    });
+
+    test('states the default expiration from the token-service config', async ({
+      page,
+    }) => {
+      await mockTokenServiceApi(page, []);
+      await page.goto('/tokens');
+
+      await page.getByTestId('create-token-button').click();
+      await expect(
+        page.getByText('Leave blank to expire in 45 days.')
+      ).toBeVisible();
+    });
+  });
+
   test('creates a new token and shows the one-time secret', async ({
     page,
   }) => {
@@ -107,6 +127,19 @@ test.describe('Tokens page', () => {
     await page.getByTestId('create-token-button').click();
     await expect(page.getByTestId('token-name-input')).toHaveValue('');
     await expect(page.getByTestId('token-nbf-input')).toHaveValue('');
+  });
+
+  test('Escape closes the create dialog', async ({ page }) => {
+    const tokens = await mockTokenServiceApi(page, []);
+    await page.goto('/tokens');
+
+    await page.getByTestId('create-token-button').click();
+    await expect(page.getByTestId('token-name-input')).toBeFocused();
+    await page.getByTestId('token-name-input').fill('token-a');
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByTestId('token-name-input')).toHaveCount(0);
+    expect(tokens).toHaveLength(0);
   });
 
   test.describe('in a timezone away from UTC', () => {

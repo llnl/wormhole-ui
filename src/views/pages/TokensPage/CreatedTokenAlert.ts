@@ -1,5 +1,10 @@
 import m from 'mithril';
-import { faCheck, faCopy } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCheck,
+  faCircleCheck,
+  faCopy,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons';
 import Icon from '../../shared/Icon';
 
 export interface CreatedTokenAlertAttrs {
@@ -43,57 +48,45 @@ const CreatedTokenAlert: m.Component<
       }
     };
 
-    const copyIcon = m(Icon, {
-      icon: faCopy,
-      class: 'tw:h-4 tw:w-4',
-    });
-
-    const checkIcon = m(Icon, {
-      icon: faCheck,
-      class: 'tw:h-4 tw:w-4 tw:text-success',
-    });
-
     return m(
       'div',
       {
         class:
-          'tw:bg-base-200 tw:border tw:border-base-300 tw:rounded-box tw:px-4 tw:py-3 tw:mb-4 tw:flex tw:flex-col tw:gap-2',
+          'tw:mb-8 tw:flex tw:flex-col tw:gap-3 tw:rounded-box tw:border tw:border-success/40 tw:bg-success/10 tw:p-4',
         'data-testid': 'created-token-alert',
       },
       [
-        m(
-          'div',
-          {
-            class: 'tw:flex tw:items-center tw:justify-between tw:w-full',
-          },
-          [
+        m('div', { class: 'tw:flex tw:items-start tw:gap-3' }, [
+          m(Icon, {
+            icon: faCircleCheck,
+            class: 'tw:mt-0.5 tw:h-5 tw:w-5 tw:shrink-0 tw:text-success',
+          }),
+          m('div', { class: 'tw:flex-1', role: 'alert' }, [
+            m('p', { class: 'tw:font-semibold' }, 'Token created'),
             m(
-              'span',
-              {
-                class: 'tw:text-xs tw:font-semibold tw:text-base-content/80',
-              },
-              'Token created. It will not be shown again.'
+              'p',
+              { class: 'tw:text-sm tw:text-base-content/70' },
+              "Copy it now. You won't be able to see it again."
             ),
-            m(
-              'button',
-              {
-                class:
-                  'tw:d-btn tw:d-btn-xs tw:d-btn-ghost tw:text-base-content/70 tw:hover:text-base-content',
-                onclick: () => {
-                  attrs.ondismiss();
-                },
-                title: 'Dismiss',
-                'aria-label': 'Dismiss',
+          ]),
+          m(
+            'button',
+            {
+              class:
+                'tw:d-btn tw:d-btn-ghost tw:d-btn-sm tw:d-btn-square tw:hover:bg-base-300',
+              'aria-label': 'Dismiss',
+              onclick: () => {
+                attrs.ondismiss();
               },
-              '✕'
-            ),
-          ]
-        ),
+            },
+            m(Icon, { icon: faXmark, class: 'tw:h-4 tw:w-4' })
+          ),
+        ]),
         m(
           'div',
           {
             class:
-              'tw:flex tw:items-center tw:justify-between tw:gap-3 tw:bg-base-100 tw:border tw:border-base-300 tw:rounded tw:p-2.5',
+              'tw:flex tw:items-center tw:gap-3 tw:rounded-field tw:border tw:border-base-300 tw:bg-base-100 tw:py-2 tw:pr-2 tw:pl-3',
           },
           [
             m(
@@ -108,15 +101,19 @@ const CreatedTokenAlert: m.Component<
               'button',
               {
                 class:
-                  'tw:d-btn tw:d-btn-sm tw:d-btn-ghost tw:shrink-0 tw:gap-1.5',
+                  'tw:d-btn tw:d-btn-sm tw:shrink-0 tw:gap-1.5 tw:hover:bg-base-300',
                 onclick: () => {
                   void copyToken();
                 },
-                title: state.copied ? 'Copied!' : 'Copy token',
               },
               [
-                state.copied ? checkIcon : copyIcon,
-                m('span', state.copied ? 'Copied' : 'Copy'),
+                m(Icon, {
+                  icon: state.copied ? faCheck : faCopy,
+                  class: state.copied
+                    ? 'tw:h-3.5 tw:w-3.5 tw:text-success'
+                    : 'tw:h-3.5 tw:w-3.5',
+                }),
+                state.copied ? 'Copied' : 'Copy',
               ]
             ),
           ]

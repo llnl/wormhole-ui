@@ -24,7 +24,8 @@ const SortableHeader: m.Component<SortableHeaderAttrs> = {
         'button',
         {
           type: 'button',
-          class: 'tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-1',
+          class:
+            'tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-1.5 tw:transition-colors tw:hover:text-base-content',
           'data-testid': `sort-by-${key}`,
           onclick: toggle,
         },

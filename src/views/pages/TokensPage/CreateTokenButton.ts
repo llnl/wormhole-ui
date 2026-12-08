@@ -1,7 +1,12 @@
 import m from 'mithril';
 import { DateTime } from 'luxon';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { Token } from '../../../models/Token';
 import { TokenRepository } from '../../../repositories/TokenRepository';
+import { getConfig } from '../../../config';
+import Dialog from '../../shared/Dialog';
+import Icon from '../../shared/Icon';
+import { formatDays } from './formatDays';
 
 const tokenRepo = new TokenRepository();
 
@@ -49,22 +54,29 @@ const CreateTokenButton: m.Component<
     m(
       'button',
       {
-        class: 'tw:d-btn tw:d-btn-primary',
+        class: 'tw:d-btn tw:d-btn-primary tw:gap-2',
         'data-testid': 'create-token-button',
         onclick: () => {
           open(state);
         },
       },
-      'Create Token'
+      [m(Icon, { icon: faPlus, class: 'tw:h-3.5 tw:w-3.5' }), 'Create Token']
     ),
     state.isOpen &&
-      m('div', { class: 'tw:d-modal tw:d-modal-open' }, [
-        m('div', { class: 'tw:d-modal-box' }, [
-          m('h3', { class: 'tw:text-lg tw:font-bold tw:mb-4' }, 'Create Token'),
+      m(
+        Dialog,
+        {
+          title: 'Create Token',
+          pending: state.isSubmitting,
+          onclose: () => {
+            close(state);
+          },
+        },
+        [
           m(
             'form',
             {
-              class: 'tw:flex tw:flex-col tw:gap-4',
+              class: 'tw:mt-4 tw:flex tw:flex-col tw:gap-4',
               onsubmit: async (event: SubmitEvent) => {
                 event.preventDefault();
                 const name = state.name.trim();
@@ -96,20 +108,18 @@ const CreateTokenButton: m.Component<
               },
             },
             [
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
-                  m(
-                    'span',
-                    {
-                      class: 'tw:d-label-text tw:font-medium',
-                    },
-                    'Name'
-                  ),
-                ]),
+              m('div', { class: 'tw:d-fieldset tw:p-0' }, [
+                m(
+                  'label',
+                  { class: 'tw:d-fieldset-legend', for: 'create-token-name' },
+                  'Name'
+                ),
                 m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
+                  id: 'create-token-name',
+                  'aria-describedby': 'create-token-name-hint',
+                  autofocus: true,
+                  class: 'tw:d-input tw:w-full',
                   type: 'text',
-                  placeholder: 'Token name',
                   'data-testid': 'token-name-input',
                   required: true,
                   value: state.name,
@@ -119,52 +129,80 @@ const CreateTokenButton: m.Component<
                     ).value;
                   },
                 }),
+                m(
+                  'p',
+                  {
+                    id: 'create-token-name-hint',
+                    class: 'tw:d-fieldset-label tw:text-base-content/70',
+                  },
+                  'Must be unique, including expired tokens.'
+                ),
               ]),
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
+              m('div', { class: 'tw:grid tw:gap-4 tw:sm:grid-cols-2' }, [
+                m('div', { class: 'tw:d-fieldset tw:p-0' }, [
                   m(
-                    'span',
-                    {
-                      class: 'tw:d-label-text tw:font-medium',
-                    },
+                    'label',
+                    { class: 'tw:d-fieldset-legend', for: 'create-token-nbf' },
                     'Not Before'
                   ),
-                ]),
-                m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
-                  type: 'date',
-                  'data-testid': 'token-nbf-input',
-                  value: state.nbf,
-                  oninput: (event: InputEvent) => {
-                    state.nbf = (event.currentTarget as HTMLInputElement).value;
-                  },
-                }),
-              ]),
-              m('div', { class: 'tw:d-form-control tw:w-full' }, [
-                m('label', { class: 'tw:d-label' }, [
-                  m(
-                    'span',
-                    {
-                      class: 'tw:d-label-text tw:font-medium',
+                  m('input', {
+                    id: 'create-token-nbf',
+                    'aria-describedby': 'create-token-nbf-hint',
+                    class: 'tw:d-input tw:w-full',
+                    type: 'date',
+                    'data-testid': 'token-nbf-input',
+                    value: state.nbf,
+                    oninput: (event: InputEvent) => {
+                      state.nbf = (
+                        event.currentTarget as HTMLInputElement
+                      ).value;
                     },
-                    'Expiration'
+                  }),
+                  m(
+                    'p',
+                    {
+                      id: 'create-token-nbf-hint',
+                      class: 'tw:d-fieldset-label tw:text-base-content/70',
+                    },
+                    'Leave blank to start now.'
                   ),
                 ]),
-                m('input', {
-                  class: 'tw:d-input tw:d-input-bordered tw:w-full',
-                  type: 'date',
-                  'data-testid': 'token-exp-input',
-                  value: state.exp,
-                  oninput: (event: InputEvent) => {
-                    state.exp = (event.currentTarget as HTMLInputElement).value;
-                  },
-                }),
+                m('div', { class: 'tw:d-fieldset tw:p-0' }, [
+                  m(
+                    'label',
+                    { class: 'tw:d-fieldset-legend', for: 'create-token-exp' },
+                    'Expiration'
+                  ),
+                  m('input', {
+                    id: 'create-token-exp',
+                    'aria-describedby': 'create-token-exp-hint',
+                    class: 'tw:d-input tw:w-full',
+                    type: 'date',
+                    'data-testid': 'token-exp-input',
+                    value: state.exp,
+                    oninput: (event: InputEvent) => {
+                      state.exp = (
+                        event.currentTarget as HTMLInputElement
+                      ).value;
+                    },
+                  }),
+                  m(
+                    'p',
+                    {
+                      id: 'create-token-exp-hint',
+                      class: 'tw:d-fieldset-label tw:text-base-content/70',
+                    },
+                    `Leave blank to expire in ${formatDays(getConfig().tokenService.maxTokenLifetimeDays)}.`
+                  ),
+                ]),
               ]),
               state.error &&
                 m(
                   'div',
                   {
-                    class: 'tw:d-alert tw:d-alert-error tw:text-sm',
+                    class:
+                      'tw:d-alert tw:d-alert-error tw:d-alert-soft tw:text-sm',
+                    role: 'alert',
                   },
                   state.error
                 ),
@@ -172,12 +210,10 @@ const CreateTokenButton: m.Component<
                 m(
                   'button',
                   {
-                    class: 'tw:d-btn',
+                    class: 'tw:d-btn tw:d-btn-ghost tw:hover:bg-base-300',
                     type: 'button',
                     disabled: state.isSubmitting,
-                    onclick: () => {
-                      close(state);
-                    },
+                    'data-close': true,
                   },
                   'Cancel'
                 ),
@@ -194,14 +230,8 @@ const CreateTokenButton: m.Component<
               ]),
             ]
           ),
-        ]),
-        m('button', {
-          class: 'tw:d-modal-backdrop',
-          onclick: () => {
-            close(state);
-          },
-        }),
-      ]),
+        ]
+      ),
   ],
 };
 

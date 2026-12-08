@@ -49,6 +49,32 @@ test.describe('Token attestation', () => {
     ).toBeVisible();
   });
 
+  test('shows the error when the token list fails to load', async ({
+    page,
+  }) => {
+    const token = makeToken();
+    await mockTokenServiceApi(page, [token]);
+    await page.goto('/tokens');
+    await expect(page.getByTestId(`token-row-${token.name}`)).toBeVisible();
+    await failNextRequest(
+      page,
+      'GET',
+      '/token-service/api/v1/token',
+      'Database unavailable'
+    );
+
+    await page.getByTestId('attest-tokens-button').click();
+    await page.getByTestId('attest-acknowledge-button').click();
+
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+      'Database unavailable'
+    );
+    await expect(
+      page.getByTestId(`attest-token-row-${token.name}`)
+    ).toHaveCount(0);
+    await expect(page.getByTestId('attest-acknowledge-button')).toBeEnabled();
+  });
+
   test('cancelling the acknowledgement does not show the token list', async ({
     page,
   }) => {

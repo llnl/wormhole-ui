@@ -1,8 +1,9 @@
 import m from 'mithril';
 import RouteTable from './RoutesPage/RouteTable';
+import PageHeader from '../shared/PageHeader';
 
 const RoutesPage: m.Component = {
-  view: () => m('div', { class: 'tw:p-4' }, m(RouteTable)),
+  view: () => [m(PageHeader, { title: 'Routes' }), m(RouteTable)],
 };
 
 export default RoutesPage;
