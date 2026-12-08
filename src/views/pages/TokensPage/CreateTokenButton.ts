@@ -3,8 +3,10 @@ import { DateTime } from 'luxon';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { Token } from '../../../models/Token';
 import { TokenRepository } from '../../../repositories/TokenRepository';
+import { getConfig } from '../../../config';
 import Dialog from '../../shared/Dialog';
 import Icon from '../../shared/Icon';
+import { formatDays } from './formatDays';
 
 const tokenRepo = new TokenRepository();
 
@@ -190,7 +192,7 @@ const CreateTokenButton: m.Component<
                       id: 'create-token-exp-hint',
                       class: 'tw:d-fieldset-label tw:text-base-content/70',
                     },
-                    'Leave blank to expire in 30 days.'
+                    `Leave blank to expire in ${formatDays(getConfig().tokenService.maxTokenLifetimeDays)}.`
                   ),
                 ]),
               ]),

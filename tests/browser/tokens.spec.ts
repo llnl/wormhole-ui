@@ -52,6 +52,26 @@ test.describe('Tokens page', () => {
     });
   });
 
+  test.describe('with a non-default token lifetime', () => {
+    test.use({
+      tokenServiceConfig: {
+        token: { session_name: '_session', max_lifetime_days: 45 },
+      },
+    });
+
+    test('states the default expiration from the token-service config', async ({
+      page,
+    }) => {
+      await mockTokenServiceApi(page, []);
+      await page.goto('/tokens');
+
+      await page.getByTestId('create-token-button').click();
+      await expect(
+        page.getByText('Leave blank to expire in 45 days.')
+      ).toBeVisible();
+    });
+  });
+
   test('creates a new token and shows the one-time secret', async ({
     page,
   }) => {

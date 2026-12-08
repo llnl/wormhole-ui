@@ -6,6 +6,7 @@ import { getConfig } from '../../../config';
 import Dialog from '../../shared/Dialog';
 import Icon from '../../shared/Icon';
 import AttestTokenRow from './AttestTokenRow';
+import { formatDays } from './formatDays';
 
 const tokenRepo = new TokenRepository();
 
@@ -21,9 +22,6 @@ interface AttestTokensButtonState {
   isLoading: boolean;
   error: string | null;
 }
-
-const formatDays = (days: number): string =>
-  `${String(days)} ${days === 1 ? 'day' : 'days'}`;
 
 const AttestTokensButton: m.Component<
   AttestTokensButtonAttrs,
