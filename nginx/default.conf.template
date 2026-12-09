@@ -5,6 +5,13 @@ server {
     server_tokens off;
     absolute_redirect off;
 
+    gzip on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_vary on;
+
     root /nonexistent;
 
     # Liveness/readiness probe; independent of the built assets.
@@ -25,8 +32,7 @@ server {
     # Vite emits content-hashed file names, so these can be cached indefinitely.
     location ${WORMHOLE_BASE_PATH}/assets/ {
         alias /usr/share/nginx/wormhole/assets/;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
+        add_header Cache-Control "public, max-age=31536000, immutable";
     }
 
     location ${WORMHOLE_BASE_PATH}/ {
