@@ -1,4 +1,5 @@
 import m from 'mithril';
+import { Component } from '../Component';
 
 interface DialogAttrs {
   title: string;
@@ -15,44 +16,44 @@ interface DialogAttrs {
   onclose: () => void;
 }
 
-interface DialogState {
-  titleId: string;
-  /** Set when this component closes the dialog, so any other close is undone. */
-  closing: boolean;
-  /** Set once the user's close lands, until the next redraw settles it. */
-  closed: boolean;
-  /** Whether the current click began outside the box, not just ended there. */
-  pressedOutside: boolean;
-  wasPending: boolean;
-}
-
 let dialogCount = 0;
+
+const nextTitleId = (): string => {
+  dialogCount += 1;
+  return `dialog-title-${String(dialogCount)}`;
+};
 
 /**
  * A modal dialog. Buttons marked `data-close`, Escape and a click outside the
  * box all close it through the element, so the browser restores focus to
  * where it was, and then reach `onclose`.
  */
-const Dialog: m.Component<DialogAttrs, DialogState> = {
-  oninit: ({ state }) => {
-    dialogCount += 1;
-    state.titleId = `dialog-title-${String(dialogCount)}`;
-    state.closing = false;
-    state.closed = false;
-    state.pressedOutside = false;
-    state.wasPending = false;
-  },
-  oncreate: ({ dom }) => {
+class Dialog extends Component<DialogAttrs> {
+  private readonly titleId = nextTitleId();
+  /** Set when this component closes the dialog, so any other close is undone. */
+  private closing = false;
+  /** Set once the user's close lands, until the next redraw settles it. */
+  private closed = false;
+  /** Whether the current click began outside the box, not just ended there. */
+  private pressedOutside = false;
+  private wasPending = false;
+
+  private get pending(): boolean {
+    return this.attrs.pending ?? false;
+  }
+
+  oncreate({ dom }: m.CVnodeDOM<DialogAttrs>): void {
     (dom as HTMLDialogElement).showModal();
-  },
-  onupdate: ({ attrs, dom, state }) => {
-    const pending = attrs.pending ?? false;
-    if (state.closed) {
+  }
+
+  onupdate({ dom }: m.CVnodeDOM<DialogAttrs>): void {
+    const { pending } = this;
+    if (this.closed) {
       // Settled here rather than in the close event, so a close that landed
       // just as a request started sees the request.
-      state.closed = false;
+      this.closed = false;
       if (!pending) {
-        attrs.onclose();
+        this.attrs.onclose();
         m.redraw();
         return;
       }
@@ -65,59 +66,65 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
     const box = dom.querySelector<HTMLElement>('[tabindex="-1"]');
     if (pending && lost) {
       box?.focus();
-    } else if (!pending && state.wasPending) {
+    } else if (!pending && this.wasPending) {
       (
         dom.querySelector<HTMLElement>('[autofocus]') ?? (lost ? box : null)
       )?.focus();
     }
-    state.wasPending = pending;
-  },
-  view: ({ attrs, state, children }) => {
-    const pending = attrs.pending ?? false;
-    const close = (event: Event): void => {
-      if (!pending) {
-        state.closing = true;
-        (event.currentTarget as Element).closest('dialog')?.close();
-      }
-    };
+    this.wasPending = pending;
+  }
+
+  private close(event: Event): void {
+    if (!this.pending) {
+      this.closing = true;
+      (event.currentTarget as Element).closest('dialog')?.close();
+    }
+  }
+
+  private readonly handleCancel = (event: Event): void => {
+    if (this.pending) {
+      event.preventDefault();
+    } else {
+      this.closing = true;
+    }
+  };
+
+  // Browsers let a repeated Escape close it even while pending.
+  private readonly handleClose = (event: Event): void => {
+    const dialog = event.currentTarget as HTMLDialogElement;
+    const { closing } = this;
+    this.closing = false;
+    if (closing) {
+      this.closed = true;
+    } else if (dialog.isConnected) {
+      dialog.showModal();
+    }
+  };
+
+  protected render(): m.Children {
+    const { attrs, children } = this;
     return m(
       'dialog',
       {
         class: 'tw:d-modal',
-        'aria-labelledby': state.titleId,
+        'aria-labelledby': this.titleId,
         'aria-describedby': attrs.describedBy,
         // The dialog element fills the viewport, so a click that reaches it
         // rather than the box landed outside. A drag between the box and the
         // outside also reaches it, and must not count.
         onpointerdown: (event: PointerEvent) => {
-          state.pressedOutside = event.target === event.currentTarget;
+          this.pressedOutside = event.target === event.currentTarget;
         },
         onpointerup: (event: PointerEvent) => {
-          state.pressedOutside &&= event.target === event.currentTarget;
+          this.pressedOutside &&= event.target === event.currentTarget;
         },
         onclick: (event: MouseEvent) => {
-          if (event.target === event.currentTarget && state.pressedOutside) {
-            close(event);
+          if (event.target === event.currentTarget && this.pressedOutside) {
+            this.close(event);
           }
         },
-        oncancel: (event: Event) => {
-          if (pending) {
-            event.preventDefault();
-          } else {
-            state.closing = true;
-          }
-        },
-        // Browsers let a repeated Escape close it even while pending.
-        onclose: (event: Event) => {
-          const dialog = event.currentTarget as HTMLDialogElement;
-          const { closing } = state;
-          state.closing = false;
-          if (closing) {
-            state.closed = true;
-          } else if (dialog.isConnected) {
-            dialog.showModal();
-          }
-        },
+        oncancel: this.handleCancel,
+        onclose: this.handleClose,
       },
       [
         m(
@@ -129,14 +136,14 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
             tabindex: -1,
             onclick: (event: MouseEvent) => {
               if ((event.target as Element).closest('[data-close]')) {
-                close(event);
+                this.close(event);
               }
             },
           },
           [
             m(
               'h2',
-              { id: state.titleId, class: 'tw:text-lg tw:font-semibold' },
+              { id: this.titleId, class: 'tw:text-lg tw:font-semibold' },
               attrs.title
             ),
             children,
@@ -144,7 +151,7 @@ const Dialog: m.Component<DialogAttrs, DialogState> = {
         ),
       ]
     );
-  },
-};
+  }
+}
 
 export default Dialog;

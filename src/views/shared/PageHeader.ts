@@ -1,12 +1,14 @@
 import m from 'mithril';
+import { Component } from '../Component';
 
 interface PageHeaderAttrs {
   title: string;
 }
 
-const PageHeader: m.Component<PageHeaderAttrs> = {
-  view: ({ attrs, children }) =>
-    m(
+class PageHeader extends Component<PageHeaderAttrs> {
+  protected render(): m.Children {
+    const { attrs, children } = this;
+    return m(
       'div',
       {
         // As tall as a row of buttons even without one, so the title and
@@ -28,7 +30,8 @@ const PageHeader: m.Component<PageHeaderAttrs> = {
           children
         ),
       ]
-    ),
-};
+    );
+  }
+}
 
 export default PageHeader;

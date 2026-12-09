@@ -1,6 +1,7 @@
 import m from 'mithril';
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import type { Route } from '../../../models/Route';
+import { Component } from '../../Component';
 import Icon from '../../shared/Icon';
 import { missingValue } from '../../shared/DataTable';
 
@@ -8,9 +9,10 @@ interface RouteRowAttrs {
   route: Route;
 }
 
-const RouteRow: m.Component<RouteRowAttrs> = {
-  view: ({ attrs }) =>
-    m(
+class RouteRow extends Component<RouteRowAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
+    return m(
       'tr',
       {
         class: 'tw:transition-colors tw:hover:bg-base-200',
@@ -61,7 +63,8 @@ const RouteRow: m.Component<RouteRowAttrs> = {
             : missingValue()
         ),
       ]
-    ),
-};
+    );
+  }
+}
 
 export default RouteRow;

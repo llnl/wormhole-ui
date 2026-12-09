@@ -5,6 +5,7 @@ import {
   faCopy,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { Component } from '../../Component';
 import Icon from '../../shared/Icon';
 
 export interface CreatedTokenAlertAttrs {
@@ -12,42 +13,35 @@ export interface CreatedTokenAlertAttrs {
   ondismiss: () => void;
 }
 
-interface CreatedTokenAlertState {
-  copied: boolean;
-  copyTimeout: number | null;
-}
+class CreatedTokenAlert extends Component<CreatedTokenAlertAttrs> {
+  private copied = false;
+  private copyTimeout: number | null = null;
 
-const CreatedTokenAlert: m.Component<
-  CreatedTokenAlertAttrs,
-  CreatedTokenAlertState
-> = {
-  oninit: ({ state }) => {
-    state.copied = false;
-    state.copyTimeout = null;
-  },
-  onremove: ({ state }) => {
-    if (state.copyTimeout !== null) {
-      window.clearTimeout(state.copyTimeout);
+  onremove(): void {
+    if (this.copyTimeout !== null) {
+      window.clearTimeout(this.copyTimeout);
     }
-  },
-  view: ({ attrs, state }) => {
-    const copyToken = async () => {
-      try {
-        await navigator.clipboard.writeText(attrs.token);
-        state.copied = true;
-        if (state.copyTimeout !== null) {
-          window.clearTimeout(state.copyTimeout);
-        }
-        state.copyTimeout = window.setTimeout(() => {
-          state.copied = false;
-          m.redraw();
-        }, 2000);
-        m.redraw();
-      } catch {
-        // Clipboard write failed or not supported in environment
-      }
-    };
+  }
 
+  private async copyToken(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.attrs.token);
+      this.copied = true;
+      if (this.copyTimeout !== null) {
+        window.clearTimeout(this.copyTimeout);
+      }
+      this.copyTimeout = window.setTimeout(() => {
+        this.copied = false;
+        m.redraw();
+      }, 2000);
+      m.redraw();
+    } catch {
+      // Clipboard write failed or not supported in environment
+    }
+  }
+
+  protected render(): m.Children {
+    const { attrs } = this;
     return m(
       'div',
       {
@@ -103,24 +97,24 @@ const CreatedTokenAlert: m.Component<
                 class:
                   'tw:d-btn tw:d-btn-sm tw:shrink-0 tw:gap-1.5 tw:hover:bg-base-300',
                 onclick: () => {
-                  void copyToken();
+                  void this.copyToken();
                 },
               },
               [
                 m(Icon, {
-                  icon: state.copied ? faCheck : faCopy,
-                  class: state.copied
+                  icon: this.copied ? faCheck : faCopy,
+                  class: this.copied
                     ? 'tw:h-3.5 tw:w-3.5 tw:text-success'
                     : 'tw:h-3.5 tw:w-3.5',
                 }),
-                state.copied ? 'Copied' : 'Copy',
+                this.copied ? 'Copied' : 'Copy',
               ]
             ),
           ]
         ),
       ]
     );
-  },
-};
+  }
+}
 
 export default CreatedTokenAlert;

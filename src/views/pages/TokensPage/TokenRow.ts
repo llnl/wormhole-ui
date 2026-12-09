@@ -2,6 +2,7 @@ import m from 'mithril';
 import { DateTime } from 'luxon';
 import { faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import type { Token, TokenStatus } from '../../../models/Token';
+import { Component } from '../../Component';
 import Icon from '../../shared/Icon';
 import { missingValue } from '../../shared/DataTable';
 
@@ -58,8 +59,9 @@ const renderTimestampCell = (seconds: number | null): m.Children => {
   );
 };
 
-const TokenRow: m.Component<TokenRowAttrs> = {
-  view: ({ attrs }) => {
+class TokenRow extends Component<TokenRowAttrs> {
+  protected render(): m.Children {
+    const { attrs } = this;
     const status = attrs.token.status(attrs.now);
     const badge =
       status === 'valid' || status === attrs.hiddenStatus
@@ -136,7 +138,7 @@ const TokenRow: m.Component<TokenRowAttrs> = {
         ]),
       ]
     );
-  },
-};
+  }
+}
 
 export default TokenRow;
