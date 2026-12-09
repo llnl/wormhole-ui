@@ -228,9 +228,10 @@ const TokenTable: m.Component<Record<string, never>, TokenTableState> = {
             label: 'Filter tokens',
             // Lines the first tab's label up with the first column. The inset
             // is inside the scrolling tabs, so they scroll out at the card's
-            // edges. While rows are selected, the selection bar covers the
-            // tabs, which keep their place and scroll position.
-            class: `tw:col-start-1 tw:row-start-1 tw:pl-1 tw:max-sm:pl-2.5 ${chosen.length > 0 ? 'tw:invisible' : ''}`,
+            // edges. The underline overlaps the band's border. While rows are
+            // selected, the selection bar covers the tabs, which keep their
+            // place and scroll position.
+            class: `tw:col-start-1 tw:row-start-1 tw:-mb-px tw:pl-1 tw:max-sm:pl-2.5 ${chosen.length > 0 ? 'tw:invisible' : ''}`,
             options: filters.map((filter) => ({
               key: filter.key,
               label: filter.label,

@@ -83,6 +83,14 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* The themes turn daisyUI's noise off, but its background-image stays declared,
+   which keeps contrast checkers from reading the colors behind the text.
+   Unlayered, so it wins over daisyUI's own declaration. */
+.tw\:d-btn,
+.tw\:d-badge {
+  background-image: none;
+}
+
 @layer base {
   /* Set border color for all DaisyUI elements */
   *,
