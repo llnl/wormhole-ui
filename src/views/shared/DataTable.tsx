@@ -1,6 +1,8 @@
 import m from 'mithril';
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCircleExclamation,
+  type IconDefinition,
+} from '@fortawesome/free-solid-svg-icons';
 import { Component } from '../Component';
 import Icon from './Icon';
 
