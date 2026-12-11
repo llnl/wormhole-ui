@@ -59,10 +59,11 @@ export const saveCoverage = async (entries: CoverageEntries): Promise<void> => {
   const coverageMap = createCoverageMap();
   for (const entry of entries) {
     const { pathname } = new URL(entry.url);
-    // Vite also serves src/styles/index.css as a JS module, so match on .ts.
+    // Vite also serves src/styles/index.css as a JS module, so match on
+    // .ts and .tsx.
     if (
       !pathname.startsWith('/src/') ||
-      !pathname.endsWith('.ts') ||
+      !/\.tsx?$/.test(pathname) ||
       entry.source === undefined
     ) {
       continue;
@@ -110,7 +111,7 @@ export const reportCoverage = async (): Promise<void> => {
   })) {
     const filePath = path.join(SRC_DIR, file);
     if (
-      !file.endsWith('.ts') ||
+      !/\.tsx?$/.test(file) ||
       file.endsWith('.d.ts') ||
       loaded.has(filePath)
     ) {

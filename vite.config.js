@@ -13,6 +13,9 @@ export default defineConfig(({ mode }) => {
     // Relative, so assets resolve against <base href>.
     base: './',
     plugins: [tailwindcss()],
+    // Outside production the JSX transform adds __self and __source debug
+    // props, which Mithril would write to the DOM as attributes.
+    oxc: { jsx: { development: false } },
     server: {
       proxy: {
         '/token-service': {
