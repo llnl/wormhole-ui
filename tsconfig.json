@@ -5,6 +5,11 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "strict": true,
+    // Views are JSX compiled to Mithril's m(). There is no fragment factory:
+    // Mithril's fragment is the "[" selector, which would need an identifier
+    // bound to it imported wherever <>...</> is used, so views return arrays.
+    "jsx": "react",
+    "jsxFactory": "m",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

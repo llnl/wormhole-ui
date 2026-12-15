@@ -103,53 +103,45 @@ class Dialog extends Component<DialogAttrs> {
 
   protected render(): m.Children {
     const { attrs, children } = this;
-    return m(
-      'dialog',
-      {
-        class: 'tw:d-modal',
-        'aria-labelledby': this.titleId,
-        'aria-describedby': attrs.describedBy,
+    return (
+      <dialog
+        class="tw:d-modal"
+        aria-labelledby={this.titleId}
+        aria-describedby={attrs.describedBy}
         // The dialog element fills the viewport, so a click that reaches it
         // rather than the box landed outside. A drag between the box and the
         // outside also reaches it, and must not count.
-        onpointerdown: (event: PointerEvent) => {
+        onpointerdown={(event: PointerEvent) => {
           this.pressedOutside = event.target === event.currentTarget;
-        },
-        onpointerup: (event: PointerEvent) => {
+        }}
+        onpointerup={(event: PointerEvent) => {
           this.pressedOutside &&= event.target === event.currentTarget;
-        },
-        onclick: (event: MouseEvent) => {
+        }}
+        onclick={(event: MouseEvent) => {
           if (event.target === event.currentTarget && this.pressedOutside) {
             this.close(event);
           }
-        },
-        oncancel: this.handleCancel,
-        onclose: this.handleClose,
-      },
-      [
-        m(
-          'div',
-          {
-            // Focusable while pending, without the viewport-sized focus ring a
-            // focused dialog gets.
-            class: `tw:d-modal-box tw:outline-none ${attrs.wide ? 'tw:max-w-2xl' : ''}`,
-            tabindex: -1,
-            onclick: (event: MouseEvent) => {
-              if ((event.target as Element).closest('[data-close]')) {
-                this.close(event);
-              }
-            },
-          },
-          [
-            m(
-              'h2',
-              { id: this.titleId, class: 'tw:text-lg tw:font-semibold' },
-              attrs.title
-            ),
-            children,
-          ]
-        ),
-      ]
+        }}
+        oncancel={this.handleCancel}
+        onclose={this.handleClose}
+      >
+        <div
+          // Focusable while pending, without the viewport-sized focus ring a
+          // focused dialog gets.
+          class={`tw:d-modal-box tw:outline-none ${attrs.wide ? 'tw:max-w-2xl' : ''}`}
+          tabindex={-1}
+          onclick={(event: MouseEvent) => {
+            if ((event.target as Element).closest('[data-close]')) {
+              this.close(event);
+            }
+          }}
+        >
+          <h2 id={this.titleId} class="tw:text-lg tw:font-semibold">
+            {attrs.title}
+          </h2>
+          {children}
+        </div>
+      </dialog>
     );
   }
 }

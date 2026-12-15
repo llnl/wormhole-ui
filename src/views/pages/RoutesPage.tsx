@@ -5,7 +5,7 @@ import PageHeader from '../shared/PageHeader';
 
 class RoutesPage extends Component {
   protected render(): m.Children {
-    return [m(PageHeader, { title: 'Routes' }), m(RouteTable)];
+    return [<PageHeader title="Routes" />, <RouteTable />];
   }
 }
 
