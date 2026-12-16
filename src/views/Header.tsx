@@ -1,6 +1,9 @@
 import m from 'mithril';
-import { faKey, faLink } from '@fortawesome/free-solid-svg-icons';
-import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import {
+  faKey,
+  faLink,
+  type IconDefinition,
+} from '@fortawesome/free-solid-svg-icons';
 import { Component } from './Component';
 import Icon from './shared/Icon';
 import Link from './shared/Link';

@@ -1,5 +1,4 @@
 @import "tailwindcss" prefix(tw);
-@import "@fortawesome/fontawesome-svg-core/styles.css" layer(base);
 @plugin "daisyui" {
   themes: false;
   prefix: "d-";
