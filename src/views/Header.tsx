@@ -4,6 +4,8 @@ import {
   faLink,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
+import logoUrl from '../assets/wormhole-logo.svg';
+import markUrl from '../assets/wormhole-mark.svg';
 import { Component } from './Component';
 import Icon from './shared/Icon';
 import Link from './shared/Link';
@@ -28,9 +30,24 @@ class Header extends Component {
     return (
       <header class="tw:sticky tw:top-0 tw:z-50 tw:border-b tw:border-base-300 tw:bg-base-100">
         <div class="tw:mx-auto tw:flex tw:h-14 tw:max-w-6xl tw:items-center tw:justify-between tw:gap-6 tw:px-4 tw:sm:px-6">
-          <span class="tw:text-lg tw:font-semibold tw:tracking-tight">
-            Wormhole
-          </span>
+          <Link href="/" class="tw:shrink-0 tw:outline-offset-4">
+            <picture>
+              <source
+                srcset={logoUrl}
+                // Any narrower and the name doesn't fit beside the tabs.
+                media="(min-width: 24rem)"
+                width="586"
+                height="123"
+              />
+              <img
+                src={markUrl}
+                alt="Wormhole"
+                width="117"
+                height="113"
+                class="tw:h-7 tw:w-auto"
+              />
+            </picture>
+          </Link>
           <nav class="tw:flex tw:h-full tw:gap-6" aria-label="Main">
             {TABS.map((tab) => {
               const isActive = tab.href === currentPath;

@@ -38,4 +38,14 @@ test.describe('Navbar', () => {
     );
     await expect(page.getByTestId('empty-tokens-message')).toBeVisible();
   });
+
+  test('returns to the Tokens page from the logo', async ({ page }) => {
+    await mockTokenServiceApi(page, []);
+    await mockRouteRegistryApi(page, []);
+    await page.goto('/routes');
+
+    await page.getByRole('link', { name: 'Wormhole' }).click();
+    await expect(page).toHaveURL('/tokens');
+    await expect(page.getByTestId('empty-tokens-message')).toBeVisible();
+  });
 });
