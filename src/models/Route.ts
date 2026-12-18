@@ -1,7 +1,12 @@
 import { AbstractModel } from './AbstractModel';
-import type { components } from '../route-registry-api-types';
+import type { ListRoutesResponse } from '../route-registry-api-bodies';
 
-type RouteSchema = components['schemas']['Route'];
+type RouteSchema = ListRoutesResponse[number];
+
+export type RouteData = Pick<
+  RouteSchema,
+  'name' | 'id' | 'src' | 'dst' | 'community_name'
+>;
 
 export class Route extends AbstractModel {
   name: string;
@@ -10,9 +15,9 @@ export class Route extends AbstractModel {
   dst: string | null;
   communityName: string | null;
 
-  constructor(data: Partial<RouteSchema>) {
+  constructor(data: RouteData) {
     super();
-    this.name = data.name ?? '';
+    this.name = data.name;
     this.id = data.id ?? null;
     this.src = data.src ?? null;
     this.dst = data.dst ?? null;
