@@ -1,19 +1,31 @@
 import { AbstractRepository, HttpError } from './AbstractRepository';
 import { getConfig, getUiConfig } from '../config';
-import { Token } from '../models/Token';
+import { Token, type TokenData } from '../models/Token';
 import type {
-  ListTokensResponse,
   CreateTokenResponse,
   AttestTokensRequest,
 } from '../token-service-api-bodies';
+import * as v from '../validate';
+
+const parseToken = v.object<TokenData>({
+  name: v.string,
+  id: v.maybe(v.string),
+  iat: v.maybe(v.number),
+  nbf: v.maybe(v.number),
+  exp: v.maybe(v.number),
+  paths: v.maybe(v.list(v.string)),
+  scopes: v.maybe(v.list(v.string)),
+  rotatable: v.maybe(v.boolean),
+});
+const parseCreatedToken: v.Parser<CreateTokenResponse> = v.string;
 
 export class TokenRepository extends AbstractRepository {
   public constructor() {
-    super(() => getUiConfig().tokenServiceUrl);
+    super('the token service', () => getUiConfig().tokenServiceUrl);
   }
 
   public async getAllTokens(): Promise<Token[]> {
-    const tokens = await this.get<ListTokensResponse>('/api/v1/token');
+    const tokens = await this.get('/api/v1/token', v.list(parseToken));
     const { sessionTokenName } = getConfig().tokenService;
 
     return tokens
@@ -31,7 +43,7 @@ export class TokenRepository extends AbstractRepository {
       data.exp = token.exp.toString();
     }
 
-    return await this.post<CreateTokenResponse>('/api/v1/token', data);
+    return await this.post('/api/v1/token', parseCreatedToken, data);
   }
 
   public async deleteToken(token: Token): Promise<void> {

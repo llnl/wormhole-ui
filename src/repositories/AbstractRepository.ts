@@ -1,5 +1,8 @@
 import m from 'mithril';
 import { redirectToLogin } from '../login';
+import * as v from '../validate';
+
+const REQUEST_TIMEOUT_MS = 15_000;
 
 interface ApiError {
   response?: {
@@ -30,7 +33,10 @@ const parseJson = (text: string): unknown => {
 };
 
 export abstract class AbstractRepository {
-  protected constructor(private readonly basePath: () => string) {}
+  protected constructor(
+    private readonly service: string,
+    private readonly basePath: () => string
+  ) {}
 
   private url(route: string): string {
     return `${this.basePath()}${route}`;
@@ -65,13 +71,15 @@ export abstract class AbstractRepository {
   private async request<T>(
     method: string,
     route: string,
+    parser: v.Parser<T>,
     { params, ...init }: RequestInit & { params?: m.Params } = {}
   ): Promise<T> {
     const query = params === undefined ? '' : m.buildQueryString(params);
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     try {
       const response = await fetch(
         query ? `${this.url(route)}?${query}` : this.url(route),
-        { ...init, method, redirect: 'manual' }
+        { ...init, method, redirect: 'manual', signal }
       );
       if (response.type === 'opaqueredirect') {
         return await redirectToLogin();
@@ -84,8 +92,20 @@ export abstract class AbstractRepository {
           status: response.status,
         });
       }
-      return (text ? JSON.parse(text) : null) as T;
+      return parser(v.json(text), '');
     } catch (error: unknown) {
+      if (signal.aborted) {
+        throw new Error(
+          `No response from ${this.service} within ${String(REQUEST_TIMEOUT_MS / 1000)} seconds.`,
+          { cause: error }
+        );
+      }
+      if (error instanceof v.ShapeError) {
+        throw new Error(
+          `Unexpected response from ${this.service} (${error.message}).`,
+          { cause: error }
+        );
+      }
       const normalized = this.normalizeError(error);
       const status = (error as ApiError | undefined)?.status;
       throw status === undefined
@@ -96,23 +116,33 @@ export abstract class AbstractRepository {
     }
   }
 
-  protected get<T>(route: string, params?: m.Params): Promise<T> {
-    return this.request<T>('GET', route, { params });
+  protected get<T>(
+    route: string,
+    parser: v.Parser<T>,
+    params?: m.Params
+  ): Promise<T> {
+    return this.request('GET', route, parser, { params });
   }
 
-  protected post<T>(route: string, data: Record<string, string>): Promise<T> {
-    return this.request<T>('POST', route, { body: new URLSearchParams(data) });
+  protected post<T>(
+    route: string,
+    parser: v.Parser<T>,
+    data: Record<string, string>
+  ): Promise<T> {
+    return this.request('POST', route, parser, {
+      body: new URLSearchParams(data),
+    });
   }
 
   protected async delete(route: string, params?: m.Params): Promise<void> {
-    await this.request('DELETE', route, { params });
+    await this.request('DELETE', route, v.ignored, { params });
   }
 
   protected async patch(
     route: string,
     data: Record<string, unknown>
   ): Promise<void> {
-    await this.request('PATCH', route, {
+    await this.request('PATCH', route, v.ignored, {
       body: JSON.stringify(data),
       headers: { 'Content-Type': 'application/json' },
     });

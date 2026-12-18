@@ -277,6 +277,33 @@ test.describe('Tokens page', () => {
     await expect(page.getByTestId('created-token-alert')).toBeVisible();
     await expect(names).toHaveText(['token-a', 'token-b', 'token-c']);
   });
+
+  test('shows an error when the token list is not a list', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === '/token-service/api/v1/token',
+      (route) => route.fulfill({ json: { tokens: [] } })
+    );
+    await page.goto('/tokens');
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Unable to load tokens: Unexpected response from the token service (not a list).'
+    );
+  });
+
+  test('shows an error when a token has no name', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === '/token-service/api/v1/token',
+      (route) =>
+        route.fulfill({
+          json: [makeToken(), { ...makeToken(), name: undefined }],
+        })
+    );
+    await page.goto('/tokens');
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'Unable to load tokens: Unexpected response from the token service ([1].name is missing).'
+    );
+  });
 });
 
 test.describe('Token filters', () => {

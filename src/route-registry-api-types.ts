@@ -383,6 +383,10 @@ export interface components {
        *     }
        */
       rules: components['schemas']['Rules'] | null;
+      status?: components['schemas']['Status'] | null;
+      verification_status?: components['schemas']['VerificationStatus'] | null;
+      /** Last Contact */
+      last_contact?: string | null;
     };
     /** Rules */
     Rules: {

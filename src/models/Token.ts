@@ -1,8 +1,16 @@
 import { DateTime } from 'luxon';
 import { AbstractModel } from './AbstractModel';
-import type { components } from '../token-service-api-types';
+import type { ListTokensResponse } from '../token-service-api-bodies';
 
-type TokenSchema = components['schemas']['Token'];
+type TokenSchema = ListTokensResponse[number];
+
+export type TokenData = Pick<TokenSchema, 'name'> &
+  Partial<
+    Pick<
+      TokenSchema,
+      'id' | 'iat' | 'nbf' | 'exp' | 'paths' | 'scopes' | 'rotatable'
+    >
+  >;
 
 export const EXPIRING_SOON_DAYS = 7;
 
@@ -19,9 +27,9 @@ export class Token extends AbstractModel {
   scopes: string[] | null;
   rotatable: boolean | null;
 
-  constructor(data: Partial<TokenSchema>) {
+  constructor(data: TokenData) {
     super();
-    this.name = data.name ?? '';
+    this.name = data.name;
     this.id = data.id ?? null;
     this.iat = data.iat ?? null;
     this.nbf = data.nbf ?? null;

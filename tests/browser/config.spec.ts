@@ -39,6 +39,47 @@ test.describe('Config', () => {
     await expect(page.getByRole('link', { name: 'Tokens' })).toBeHidden();
   });
 
+  test('names the missing key when the UI config misspells one', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => url.pathname === '/config.json',
+      async (route) => {
+        await route.fulfill({
+          json: {
+            tokenServiceURL: '/token-service',
+            routeRegistryUrl: '/route-registry',
+            loginUrl: '/login?next=',
+          },
+        });
+      }
+    );
+    await page.goto('/tokens');
+
+    await expect(page.getByTestId('config-error')).toHaveText(
+      'Unexpected response from config.json (tokenServiceUrl is missing).'
+    );
+  });
+
+  test('shows an error when the token service answers with a page instead of JSON', async ({
+    page,
+  }) => {
+    await page.route(
+      (url) => url.pathname === '/token-service/api/v1/config',
+      async (route) => {
+        await route.fulfill({
+          contentType: 'text/html',
+          body: '<!doctype html>',
+        });
+      }
+    );
+    await page.goto('/tokens');
+
+    await expect(page.getByTestId('config-error')).toHaveText(
+      'Unexpected response from the token service (not JSON).'
+    );
+  });
+
   test('sends API requests to the service URLs from the UI config', async ({
     page,
     tokenServiceConfig,
