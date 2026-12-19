@@ -104,6 +104,7 @@ class CreateTokenButton extends Component<CreateTokenButtonAttrs> {
                 type="text"
                 data-testid="token-name-input"
                 required
+                maxlength={getConfig().tokenService.maxTokenNameLength}
                 value={this.name}
                 oninput={(event: InputEvent) => {
                   this.name = (event.currentTarget as HTMLInputElement).value;
