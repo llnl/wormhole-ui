@@ -44,6 +44,10 @@ class CreateTokenButton extends Component<CreateTokenButtonAttrs> {
       this.error = 'Name is required.';
       return;
     }
+    if (name === getConfig().tokenService.sessionTokenName) {
+      this.error = `The name ${name} is reserved.`;
+      return;
+    }
 
     this.isSubmitting = true;
     this.error = null;
