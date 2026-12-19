@@ -24,6 +24,16 @@ test.describe('Tokens page', () => {
     await expect(page.getByTestId(`token-row-${token.name}`)).toBeVisible();
   });
 
+  test('wraps a long name instead of scrolling the table', async ({ page }) => {
+    await mockTokenServiceApi(page, [makeToken({ name: 'a'.repeat(256) })]);
+    await page.goto('/tokens');
+
+    await expect(page.getByTestId('token-name')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('delete-token-button')).toBeInViewport({
+      ratio: 1,
+    });
+  });
+
   test('hides the session token', async ({ page }) => {
     const token = makeToken();
     await mockTokenServiceApi(page, [makeToken({ name: '_session' }), token]);
