@@ -33,6 +33,22 @@ test.describe('Tokens page', () => {
     await expect(page.getByTestId('token-row-_session')).toBeHidden();
   });
 
+  test('refuses the session token name in the create dialog', async ({
+    page,
+  }) => {
+    const tokens = await mockTokenServiceApi(page, []);
+    await page.goto('/tokens');
+
+    await page.getByTestId('create-token-button').click();
+    await page.getByTestId('token-name-input').fill('_session ');
+    await page.getByTestId('submit-create-token-button').click();
+
+    await expect(page.getByRole('alert')).toHaveText(
+      'The name _session is reserved.'
+    );
+    expect(tokens).toHaveLength(0);
+  });
+
   test.describe('with a non-default session token name', () => {
     test.use({
       tokenServiceConfig: {
@@ -49,6 +65,24 @@ test.describe('Tokens page', () => {
 
       await expect(page.getByTestId('token-row-_session')).toBeVisible();
       await expect(page.getByTestId('token-row-custom-session')).toBeHidden();
+    });
+
+    test('refuses the configured name in the create dialog', async ({
+      page,
+    }) => {
+      await mockTokenServiceApi(page, []);
+      await page.goto('/tokens');
+
+      await page.getByTestId('create-token-button').click();
+      await page.getByTestId('token-name-input').fill('custom-session');
+      await page.getByTestId('submit-create-token-button').click();
+      await expect(page.getByRole('alert')).toHaveText(
+        'The name custom-session is reserved.'
+      );
+
+      await page.getByTestId('token-name-input').fill('_session');
+      await page.getByTestId('submit-create-token-button').click();
+      await expect(page.getByTestId('token-row-_session')).toBeVisible();
     });
   });
 
