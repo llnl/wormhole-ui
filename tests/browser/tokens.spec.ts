@@ -108,6 +108,20 @@ test.describe('Tokens page', () => {
     await expect(page.getByTestId('token-row-token-b')).toBeVisible();
   });
 
+  test('does not accept a name longer than the token service stores', async ({
+    page,
+  }) => {
+    await mockTokenServiceApi(page, []);
+    await page.goto('/tokens');
+
+    await page.getByTestId('create-token-button').click();
+    await page.getByTestId('token-name-input').fill('a'.repeat(257));
+
+    await expect(page.getByTestId('token-name-input')).toHaveValue(
+      'a'.repeat(256)
+    );
+  });
+
   test('cancelling the create dialog discards what was entered', async ({
     page,
   }) => {
