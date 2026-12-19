@@ -87,7 +87,10 @@ class TokenRow extends Component<TokenRowAttrs> {
         </td>
         <td>
           <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2 tw:gap-y-1">
-            <span class="tw:font-medium" data-testid="token-name">
+            <span
+              class="tw:font-medium tw:wrap-anywhere"
+              data-testid="token-name"
+            >
               {attrs.token.name}
             </span>
             {badge && (
