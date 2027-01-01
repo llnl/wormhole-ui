@@ -36,7 +36,7 @@
     "@types/mithril": "2.2.9",
     "@types/node": "26.6.11",
     "@vitest/istanbul-lib-coverage": "2.1.1",
-    "@vitest/istanbul-lib-report": "2.1.1",
+    "@vitest/istanbul-lib-report": "2.2.0",
     "ast-v8-to-istanbul": "1.0.8",
     "daisyui": "5.8.3",
     "eslint": "10.16.0",
